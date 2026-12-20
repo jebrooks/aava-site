@@ -62,6 +62,13 @@ const isActive = (href: string) =>
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
 
+  function updateScrolledHeader() {
+    header?.toggleAttribute('data-scrolled', window.scrollY > 8);
+  }
+  window.addEventListener('scroll', updateScrolledHeader, { passive: true });
+  window.addEventListener('pageshow', updateScrolledHeader);
+  updateScrolledHeader();
+
   function closeMenu() {
     toggle?.setAttribute('aria-expanded', 'false');
     toggle?.setAttribute('aria-label', 'Open navigation');

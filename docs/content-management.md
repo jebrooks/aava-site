@@ -31,6 +31,11 @@ Product metafields are fields attached to products, distinct from the four metao
 The Signature Boards showcase uses the same Shopify products as the full menu, including their
 links, images, prices and serving counts.
 
+The shared header overlays the image when `PageHero` is the first element in the page's main
+content. It becomes solid after scrolling or while the mobile menu is open. Pages without a
+leading image hero retain the solid header. Maintain this behavior in `Header.astro` and
+`src/styles/global.css`; announcements remain managed in Shopify.
+
 ## Signature Boards
 
 The `/charcuterie#signature` section displays every storefront-visible **Charcuterie** product

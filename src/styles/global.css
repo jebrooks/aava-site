@@ -15,6 +15,7 @@
   --narrow: 820px;
   --radius: 18px;
   --quantity-control-height: 3.25rem;
+  --site-header-height: 90px;
 }
 
 *,
@@ -263,10 +264,32 @@ ol {
   position: sticky;
   z-index: 100;
   top: 0;
-  height: 90px;
+  height: var(--site-header-height);
   background: rgba(235, 231, 224, 0.97);
   border-bottom: 1px solid rgba(51, 47, 48, 0.08);
   backdrop-filter: blur(14px);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+/* Only image heroes extend behind the header; content and commerce pages keep a solid header. */
+body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled]):not([data-menu-open]) {
+  background: transparent;
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+}
+
+body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled]):not([data-menu-open]) .primary-nav a {
+  color: white;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled]):not([data-menu-open]) .primary-nav ul a::after,
+body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled]):not([data-menu-open]) .menu-toggle span {
+  background: white;
+}
+
+body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled]):not([data-menu-open]) .brand img {
+  filter: none;
 }
 
 .header-inner {
@@ -449,9 +472,10 @@ ol {
 }
 
 .page-hero {
+  --hero-min-height: min(760px, calc(100svh - 124px));
   position: relative;
   display: grid;
-  min-height: min(760px, calc(100svh - 124px));
+  min-height: var(--hero-min-height);
   overflow: hidden;
   color: white;
   background-image: var(--hero-image);
@@ -461,13 +485,19 @@ ol {
 }
 
 .page-hero--compact {
-  min-height: clamp(410px, 58vw, 620px);
+  --hero-min-height: clamp(410px, 58vw, 620px);
 }
 
 .page-hero--cropped {
   --hero-art-height: min(760px, calc(100svh - 124px));
-  min-height: 440px;
+  --hero-min-height: 440px;
   background-image: none;
+}
+
+#main-content > .page-hero:first-child {
+  min-height: calc(var(--hero-min-height) + var(--site-header-height));
+  margin-top: calc(-1 * var(--site-header-height));
+  padding-top: var(--site-header-height);
 }
 
 /* Retain the full-height hero's artwork scale, clipping its top and bottom. */
@@ -1227,8 +1257,8 @@ ol {
 }
 
 @media (max-width: 859px) {
-  .site-header {
-    height: 76px;
+  :root {
+    --site-header-height: 76px;
   }
 
   .header-inner {
@@ -1377,17 +1407,17 @@ ol {
   }
 
   .page-hero {
-    min-height: 590px;
+    --hero-min-height: 590px;
     background-position: center;
   }
 
   .page-hero--compact {
-    min-height: 470px;
+    --hero-min-height: 470px;
   }
 
   .page-hero--cropped {
     --hero-art-height: 590px;
-    min-height: 440px;
+    --hero-min-height: 440px;
   }
 
   .page-hero__overlay {
