@@ -393,10 +393,12 @@ disabled tours are omitted. Missing sources omit their rows rather than displayi
 prices, and do not prevent gift-card purchases. See `src/components/GiftCardPriceGuide.astro`
 and `src/lib/gift-card-guide.ts`. `npm run test:cart` covers the guide's grouping and calculations.
 
-Customers choose an amount and can select **Send as a gift** on the product page before adding
-it to the cart. That option collects a required recipient email, optional name (255 characters),
+Customers choose an amount and one of two delivery options on the product page before adding
+it to the cart. **Send me the gift card code now** is selected by default and sends to the buyer’s
+checkout email after purchase. **Send the gift card code email to another recipient on a specified
+day** reveals the recipient form, which collects a required email, optional name (255 characters),
 message (200 characters), and send date up to 90 days ahead. Blank send dates mean sending after
-purchase; leaving the option unchecked sends to the buyer’s checkout email. Shopify sends
+purchase. Switching back to the buyer option hides and disables the recipient fields. Shopify sends
 scheduled emails approximately 4–10 a.m. in the purchasing customer’s timezone, captured from
 the browser; customers cannot select an exact time. Quantity applies to that same recipient.
 Add cards separately for different recipients. The cart shows the recipient and date; to change
