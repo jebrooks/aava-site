@@ -78,7 +78,7 @@ with the example or commit credentials. These are the functional groups:
 | Announcements, gift-guide tour prices, delivery settings, tour settings and tour inventory | Same store plus `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET` (or the optional `SHOPIFY_ADMIN_ACCESS_TOKEN` fallback) |
 | Catalog, delivery and tour maintenance | Correct `SHOPIFY_DELIVERY_LOCATION_ID`, `SHOPIFY_STOREFRONT_PUBLICATION_ID`, and relevant collection IDs/handle |
 | Physical on-tour board fulfillment | Server-only `SHOPIFY_TOUR_BOARD_LOCATION_ID` for the dedicated bus location; required in both Vercel Preview and Production and in local/script configuration when testing or synchronizing this feature |
-| Contact, inquiry and custom-board request email | `RESEND_API_KEY` and `CONTACT_EMAIL_FROM` using an approved, verified sender |
+| Contact, inquiry, footer signup and custom-board request email | `RESEND_API_KEY` and `CONTACT_EMAIL_FROM` using an approved, verified sender |
 | Manual cron testing | `CRON_SECRET` and the relevant Shopify credentials/IDs; this performs catalog writes |
 | Webhook verification | `SHOPIFY_WEBHOOK_SECRET` or the configured app client secret; Shopify cannot deliver to a loopback-only URL |
 

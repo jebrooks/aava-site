@@ -44,6 +44,21 @@ destinations still come from `src/data/site.ts`. The fourth social link uses the
 rather than the legacy `info.allaboardva.com` URL. The trust line's **Learn more** link opens
 `/about#credentials`; maintain those credentials in `src/pages/about.astro`.
 
+### Footer email signups
+
+The **Stay in the Loop** form sends the visitor's email address to the general business inbox
+(`site.email`, currently `info.allaboardva@gmail.com`) through Resend. It does not create Shopify
+customers or subscribers, add Resend contacts, or send a confirmation email to the visitor.
+Staff manage any future mailing-list additions and email updates themselves.
+
+Maintain the form in `src/components/NewsletterSignup.astro`, validation and staff email content
+in `src/lib/newsletter.ts`, and the destination in `src/data/site.ts`. `/api/newsletter` uses the
+existing server-only `RESEND_API_KEY` and verified `CONTACT_EMAIL_FROM` in **both Preview and
+Production**. The visitor's address is reply-to; submitted sender/recipient fields are ignored.
+The form confirms success only after the email provider accepts the notification. Validation,
+a honeypot, same-origin checks, request-size limits, throttling, and retry idempotency protect
+the endpoint. `npm run test:newsletter` checks delivery, validation, and failure handling.
+
 ## Signature Boards
 
 The `/charcuterie#signature` section displays every storefront-visible **Charcuterie** product

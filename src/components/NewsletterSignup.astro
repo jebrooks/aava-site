@@ -1,3 +1,8 @@
+---
+const successMessage = 'Thank you! Your signup has been sent to All ABoard VA.';
+const sent = Astro.url.searchParams.get('newsletter') === 'sent';
+---
+
 <section class="footer-newsletter" aria-labelledby="newsletter-heading">
   <h2 id="newsletter-heading">Stay in the Loop</h2>
   <p>Occasional updates on seasonal charcuterie boards, fun tips &amp; insights. Also get first access to new tours and limited bookings! (No spam, ever.)</p>
@@ -10,7 +15,7 @@
     </div>
     <button type="submit">Sign Up</button>
     <p class="footer-newsletter__consent" id="newsletter-consent">By subscribing, you agree to receive occasional emails. Unsubscribe anytime.</p>
-    <p class="footer-newsletter__status" role="status" aria-live="polite" data-newsletter-status></p>
+    <p class="footer-newsletter__status" role="status" aria-live="polite" data-newsletter-status data-success-message={successMessage}>{sent ? successMessage : ''}</p>
   </form>
 </section>
 
@@ -19,6 +24,8 @@
   const status = form?.querySelector<HTMLElement>('[data-newsletter-status]');
   const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
   let submitting = false;
+  let submissionId = crypto.randomUUID();
+  form?.addEventListener('input', () => { submissionId = crypto.randomUUID(); });
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -32,14 +39,15 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(30_000),
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), submissionId }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.ok) throw new Error(result?.error || 'We couldn’t save your signup. Please try again.');
+      if (!response.ok || !result?.ok) throw new Error(result?.error || 'We couldn’t send your signup. Please try again.');
       form.reset();
-      if (status) status.textContent = 'Hello! Thanks for joining our mailing list. Keep an eye on your inbox—occasional behind-the-scenes updates, special offers, seasonal boards and new tour announcements will be heading your way from time to time. 🎉';
+      submissionId = crypto.randomUUID();
+      if (status) status.textContent = status.dataset.successMessage || '';
     } catch (error) {
-      if (status) status.textContent = error instanceof Error ? error.message : 'We couldn’t save your signup. Please try again.';
+      if (status) status.textContent = error instanceof Error ? error.message : 'We couldn’t send your signup. Please try again.';
     } finally {
       submitting = false;
       form.setAttribute('aria-busy', 'false');
