@@ -68,7 +68,7 @@ for **both Preview and Production**, then redeploy each affected environment aft
 See [Deployments](docs/deployments.md#environment-variables--preview-and-production) for scope and
 external-service considerations. GitHub Actions secrets are configured separately.
 
-- `RESEND_API_KEY` and `CONTACT_EMAIL_FROM` enable contact and custom-board request email from
+- `RESEND_API_KEY` and `CONTACT_EMAIL_FROM` enable contact, footer signup and custom-board request email from
   the Vercel backend. Both are server-only; the sender must belong to a domain verified in Resend.
   Custom-board requests do not require Shopify credentials or draft-order API scopes.
 - The server-side Shopify Storefront token powers catalog and cart operations.
