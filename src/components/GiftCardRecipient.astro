@@ -3,11 +3,17 @@ import { GIFT_CARD_MESSAGE_LIMIT, GIFT_CARD_NAME_LIMIT } from '../lib/gift-card'
 ---
 
 <div class="gift-card-recipient" data-gift-card-recipient>
-  <label class="gift-card-recipient__toggle">
-    <input type="checkbox" name="sendAsGift" aria-controls="gift-card-recipient-fields" data-send-as-gift />
-    <span>Send as a gift — email it now or on a chosen date</span>
-  </label>
-  <p class="gift-card-recipient__hint">Buying for yourself? Leave this unchecked to receive the gift card at your checkout email.</p>
+  <fieldset class="gift-card-recipient__choices">
+    <legend>Gift card delivery</legend>
+    <label class="gift-card-recipient__choice">
+      <input type="radio" name="sendAsGift" value="off" checked />
+      <span>Send me the gift card code now</span>
+    </label>
+    <label class="gift-card-recipient__choice">
+      <input type="radio" name="sendAsGift" value="on" aria-controls="gift-card-recipient-fields" data-send-as-gift />
+      <span>Send the gift card code email to another recipient on a specified day</span>
+    </label>
+  </fieldset>
   <fieldset id="gift-card-recipient-fields" class="gift-card-recipient__fields" data-recipient-fields hidden disabled>
     <legend>Gift delivery</legend>
     <label>
@@ -45,15 +51,19 @@ import { GIFT_CARD_MESSAGE_LIMIT, GIFT_CARD_NAME_LIMIT } from '../lib/gift-card'
     sendOn.min = range.min;
     sendOn.max = range.max;
   }
-  toggle?.addEventListener('change', updateRecipient);
+  document.querySelectorAll<HTMLInputElement>('[name="sendAsGift"]').forEach((choice) => {
+    choice.addEventListener('change', updateRecipient);
+  });
   window.addEventListener('pageshow', updateRecipient);
   updateRecipient();
 </script>
 
 <style>
   .gift-card-recipient { padding-block: 0.5rem; }
-  .gift-card-recipient .gift-card-recipient__toggle { display: flex; align-items: start; gap: 0.7rem; cursor: pointer; }
-  .gift-card-recipient__toggle input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; margin-top: 0.1rem; accent-color: var(--burgundy); }
+  .gift-card-recipient__choices { display: grid; gap: 0.9rem; min-width: 0; padding: 0; margin: 0; border: 0; }
+  .gift-card-recipient__choices legend { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .gift-card-recipient .gift-card-recipient__choice { display: flex; align-items: start; gap: 0.7rem; cursor: pointer; }
+  .gift-card-recipient__choice input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; margin-top: 0.1rem; accent-color: var(--burgundy); }
   .gift-card-recipient__hint { font-size: 0.78rem; font-weight: 400; color: var(--ink-soft); margin-block: 0.6rem 0; }
   .gift-card-recipient__fields { display: grid; gap: 1rem; min-width: 0; padding: 1rem; margin: 1rem 0 0; border: 1px solid var(--line); border-radius: 7px; }
   .gift-card-recipient__fields[hidden] { display: none; }
