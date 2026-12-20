@@ -1,15 +1,16 @@
 ---
 import { site } from '../data/site';
+import NewsletterSignup from './NewsletterSignup.astro';
 
 const utilityLinks = [
-  { href: '/booking-updates', label: 'Booking Help' },
+  { href: '/booking-updates', label: 'Experiences' },
   { href: '/charcuterie', label: 'Charcuterie' },
-  { href: '/gift-certificates', label: 'Gift Cards' },
-  { href: '/about', label: 'About' },
+  { href: '/gift-certificates', label: 'Gift Certificates' },
+  { href: '/about', label: 'About Us' },
   { href: '/press', label: 'Press' },
-  { href: '/experience-guide', label: 'Experience Guide' },
+  { href: '/experience-guide', label: 'Your Experience Guide' },
   { href: '/contact', label: 'Contact' },
-  { href: '/terms-conditions', label: 'Terms & Conditions' },
+  { href: '/terms-conditions', label: 'Terms' },
   { href: '/frequently-asked-questions', label: 'FAQs' },
 ];
 ---
@@ -24,24 +25,36 @@ const utilityLinks = [
       <img src="/images/flourish-right.webp" alt="" width="1000" height="1180" loading="lazy" decoding="async" />
     </div>
 
-    <div class="footer-contact">
-      <p class="eyebrow">Let’s stay connected</p>
-      <a href={`mailto:${site.email}`}>{site.email}</a>
-      <a href={site.phoneHref}>{site.phoneDisplay}</a>
-      <div class="social-links" aria-label="Social media links">
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <p class="footer-column-heading">Explore</p>
+      {utilityLinks.map((item) => <a href={item.href}>{item.label}</a>)}
+    </nav>
+
+    <div class="footer-follow">
+      <p class="footer-column-heading">Follow us</p>
+      <div class="footer-social" aria-label="Social media links">
         {site.social.map((item) => (
-          <a href={item.href} target="_blank" rel="noreferrer">{item.label}</a>
+          <a href={item.href} target="_blank" rel="noreferrer" aria-label={item.label}>
+            <svg viewBox="0 0 64 64" aria-hidden="true"><use href={`/images/footer-social.svg#${item.label.toLowerCase()}-unauth-icon`} /></svg>
+          </a>
         ))}
+        <a href={`mailto:${site.email}`} aria-label="Email All ABoard VA">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><use href="/images/footer-social.svg#url-icon" /></svg>
+        </a>
       </div>
     </div>
 
-    <nav class="footer-nav" aria-label="Footer navigation">
-      {utilityLinks.map((item) => <a href={item.href}>{item.label}</a>)}
-    </nav>
+    <NewsletterSignup />
   </div>
 
   <div class="footer-legal">
-    <p>© {new Date().getFullYear()} All ABoard VA LLC. All rights reserved.</p>
-    <p>{site.address} · Mailing address only; no physical storefront.</p>
+    <p class="footer-trust">
+      Licensed &amp; insured sightseeing carrier • Licensed Food Establishment • Certified Food Protection Manager
+      <br /><a href="/about#credentials">Learn more</a>
+    </p>
+    <p class="footer-address">
+      © {new Date().getFullYear()} All ABoard VA, LLC · {site.address} ·
+      <a href={site.phoneHref} aria-label={`Call All ABoard VA at ${site.phoneDisplay}`}>{site.phoneDisplay}</a>
+    </p>
   </div>
 </footer>

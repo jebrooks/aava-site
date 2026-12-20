@@ -20,6 +20,7 @@ Repository changes go through the [PR and deployment workflow](deployments.md).
 | Custom-board request recipient and staff email content | `src/data/site.ts` and `src/lib/custom-board-request.ts`; Resend sender in server environment | Yes for code; redeploy after environment edits |
 | Marketing copy, FAQs, inquiry prompts, page-specific SEO | Matching files in `src/pages/`; shared components in `src/components/` | Yes |
 | Company contact details, navigation, social links | `src/data/site.ts` | Yes |
+| Footer layout, navigation labels, newsletter copy, trust and legal lines | `src/components/Footer.astro`, `src/components/NewsletterSignup.astro`, and footer styles in `src/styles/global.css` | Yes |
 | Build-your-own ingredient options and size limits | `src/data/board-customizations.json` | Yes |
 | Tour pickup venue/station names and full base addresses, sandwiches, preferences, terms version | `src/data/tour-options.ts` | Yes |
 | Policy and waiver wording | `src/data/policies.json`, rendered by policy pages | Yes |
@@ -35,6 +36,13 @@ The shared header overlays the image when `PageHero` is the first element in the
 content. It becomes solid after scrolling or while the mobile menu is open. Pages without a
 leading image hero retain the solid header. Maintain this behavior in `Header.astro` and
 `src/styles/global.css`; announcements remain managed in Shopify.
+
+The footer matches the original Squarespace site's light background and Explore, Follow us,
+and Stay in the Loop columns. Marcellus owns the brand and signup heading; Montserrat owns
+navigation, newsletter copy, and the centered trust/legal lines. Contact details and social
+destinations still come from `src/data/site.ts`. The fourth social link uses the business email
+rather than the legacy `info.allaboardva.com` URL. The trust line's **Learn more** link opens
+`/about#credentials`; maintain those credentials in `src/pages/about.astro`.
 
 ## Signature Boards
 

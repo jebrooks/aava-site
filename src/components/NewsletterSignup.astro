@@ -1,0 +1,49 @@
+<section class="footer-newsletter" aria-labelledby="newsletter-heading">
+  <h2 id="newsletter-heading">Stay in the Loop</h2>
+  <p>Occasional updates on seasonal charcuterie boards, fun tips &amp; insights. Also get first access to new tours and limited bookings! (No spam, ever.)</p>
+  <form action="/api/newsletter" method="post" data-newsletter-form>
+    <label class="visually-hidden" for="newsletter-email">Email Address</label>
+    <input id="newsletter-email" name="email" type="email" placeholder="Email Address" autocomplete="email" maxlength="254" required aria-describedby="newsletter-consent" />
+    <div class="visually-hidden" aria-hidden="true">
+      <label for="newsletter-company">Company</label>
+      <input id="newsletter-company" name="company" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <button type="submit">Sign Up</button>
+    <p class="footer-newsletter__consent" id="newsletter-consent">By subscribing, you agree to receive occasional emails. Unsubscribe anytime.</p>
+    <p class="footer-newsletter__status" role="status" aria-live="polite" data-newsletter-status></p>
+  </form>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-newsletter-form]');
+  const status = form?.querySelector<HTMLElement>('[data-newsletter-status]');
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  let submitting = false;
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submitting || !form.reportValidity()) return;
+    submitting = true;
+    form.setAttribute('aria-busy', 'true');
+    if (button) { button.disabled = true; button.textContent = 'Submitting…'; }
+    if (status) status.textContent = '';
+    try {
+      const response = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok) throw new Error(result?.error || 'We couldn’t save your signup. Please try again.');
+      form.reset();
+      if (status) status.textContent = 'Hello! Thanks for joining our mailing list. Keep an eye on your inbox—occasional behind-the-scenes updates, special offers, seasonal boards and new tour announcements will be heading your way from time to time. 🎉';
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : 'We couldn’t save your signup. Please try again.';
+    } finally {
+      submitting = false;
+      form.setAttribute('aria-busy', 'false');
+      if (button) { button.disabled = false; button.textContent = 'Sign Up'; }
+    }
+  });
+</script>
