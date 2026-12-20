@@ -13,13 +13,17 @@ default markup and payment handling. Keep customer data and private email links 
 
 ## Customer email branding
 
-The customer **Order confirmation** and **New gift card** templates use the black footer board
-logo, a faint regional-map background, burgundy `#8a1538` pill buttons, Montserrat body text and
+The customer **Order confirmation** and **New gift card** templates use a faint regional-map
+background, burgundy `#8a1538` pill buttons, Montserrat body text and
 Marcellus headings. These styles are saved in Shopify notification HTML; deploying the site's
 CSS does not update them. Keep them aligned with `src/styles/global.css` when the brand changes.
 
-Shopify → **Content → Files** hosts `all-aboard-footer-logo-black.png` and
-`gift-card-region-background.png`. Maintain their image URLs in the templates. The map is
+Shopify → **Content → Files** hosts the email artwork. **New gift card** uses
+`all-aboard-va-header-logo-black.png`, matching the website header's board with **All ABoard VA**
+written on it, in both recipient and self-gift branches. **Order confirmation** uses
+`all-aboard-footer-logo-black.png`; the shared background is `gift-card-region-background.png`.
+Maintain these Shopify-hosted image URLs in the templates so email artwork remains available
+after Squarespace retirement. The map is
 already washed out in the image itself: Shopify's email formatter removes CSS transparency
 overlays. Keep order summaries and customer information on white, with a white fallback when
 the background image is unavailable. The fonts use version-pinned Fontsource files; email apps
