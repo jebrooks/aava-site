@@ -41,15 +41,17 @@ const tourTypes = [
     price: 'Custom pricing',
   },
 ];
+const heroImage = '/images/hero-experiences.webp';
 ---
 
 <BaseLayout
+  preloadHeroImage={heroImage}
   title="Virginia Wine Tour Experiences"
   description="Explore public, private, and customized small-group winery tours through Virginia wine country."
-  image="/images/hero-experiences.webp"
+  image={heroImage}
 >
   <PageHero
-    image="/images/hero-experiences.webp"
+    image={heroImage}
     title="Experiences"
     cropped
     description="Slow down, unwind, and savor Virginia wine country—one winery, one handcrafted board, and one special moment at a time."
