@@ -1,14 +1,15 @@
 ---
 import { formatMoney } from '../lib/shopify/storefront';
 import type { ShopifyProduct } from '../lib/shopify/types';
-import { DEFAULT_PRODUCT_IMAGE } from '../lib/product-image';
+import { DEFAULT_PRODUCT_IMAGE, PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
 import { productServingLabel, servingCount } from '../lib/serving-size';
 
 interface Props {
   product: ShopifyProduct;
+  layout?: 'catalog' | 'signature';
 }
 
-const { product } = Astro.props;
+const { product, layout = 'catalog' } = Astro.props;
 const servings = productServingLabel(product);
 const availableVariants = product.variants.nodes.filter(variant => variant.availableForSale);
 const pricedVariants = [...(availableVariants.length ? availableVariants : product.variants.nodes)]
@@ -26,6 +27,7 @@ const imageSrc = image?.url || DEFAULT_PRODUCT_IMAGE.src;
 const imageAlt = image?.altText || (image ? product.title : DEFAULT_PRODUCT_IMAGE.alt);
 const imageWidth = image?.width || DEFAULT_PRODUCT_IMAGE.width;
 const imageHeight = image?.height || DEFAULT_PRODUCT_IMAGE.height;
+const responsiveImage = responsiveProductImage({ url: imageSrc, width: image?.width }, 'card', PRODUCT_IMAGE_SIZES[layout]);
 ---
 
 <a
@@ -35,7 +37,7 @@ const imageHeight = image?.height || DEFAULT_PRODUCT_IMAGE.height;
 >
   <div class="product-card__media">
     <img
-      src={imageSrc}
+      {...responsiveImage}
       alt={imageAlt}
       width={imageWidth}
       height={imageHeight}

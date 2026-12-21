@@ -447,6 +447,14 @@ test('tour board checkout rejects missing, paid, extra, changed or non-tour deli
   }
 });
 
+test('tour board availability carries source image dimensions for responsive thumbnails', async () => {
+  const { product, service } = fixture();
+  product.featuredImage = { url: 'https://cdn.shopify.com/s/files/1/123/files/board.jpg?v=42', width: 2500 };
+  const availability = await service.availability('public', 2);
+  assert.equal(availability.addons[0].image, product.featuredImage.url);
+  assert.equal(availability.addons[0].imageWidth, 2500);
+});
+
 test('tour board availability carries variant counts and product fallback counts', async () => {
   const { product, service } = fixture();
   const available = await service.availability('public', 2);

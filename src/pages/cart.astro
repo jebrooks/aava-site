@@ -71,6 +71,7 @@ import { site } from '../data/site';
 <script>
   import type { DeliverySlot, ShopifyCart, CartLine } from '../lib/shopify/types';
   import { servingCount } from '../lib/serving-size';
+  import { PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
   import { deliveryCalendarMonth } from '../lib/delivery-calendar';
   import { CART_ID_KEY, CART_COUNT_KEY, CART_CHECKOUT_KEY, customerCartQuantity, isMissingCartResponse, loadStoredCart, markCartCheckout } from '../lib/cart-session';
 
@@ -193,7 +194,10 @@ import { site } from '../data/site';
     const row = element('article', 'cart-line');
     if (line.merchandise.image) {
       const image = element('img');
-      image.src = line.merchandise.image.url;
+      const responsive = responsiveProductImage(line.merchandise.image, 'thumbnail', PRODUCT_IMAGE_SIZES.cart);
+      if (responsive.sizes) image.sizes = responsive.sizes;
+      if (responsive.srcset) image.srcset = responsive.srcset;
+      image.src = responsive.src;
       image.alt = line.merchandise.image.altText || line.merchandise.product.title;
       image.width = 180;
       image.height = 180;

@@ -3,7 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { getProductByHandle, formatMoney } from '../../../lib/shopify/storefront';
 import { isShopifyConfigured } from '../../../lib/shopify/config';
 import type { ShopifyProduct } from '../../../lib/shopify/types';
-import { DEFAULT_PRODUCT_IMAGE } from '../../../lib/product-image';
+import { DEFAULT_PRODUCT_IMAGE, PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../../../lib/product-image';
 import BoardCustomizer from '../../../components/BoardCustomizer.astro';
 import GiftCardRecipient from '../../../components/GiftCardRecipient.astro';
 import FoodCare from '../../../components/FoodCare.astro';
@@ -34,6 +34,7 @@ const imageSrc = image?.url || DEFAULT_PRODUCT_IMAGE.src;
 const imageAlt = image?.altText || (image ? product?.title : DEFAULT_PRODUCT_IMAGE.alt);
 const imageWidth = image?.width || DEFAULT_PRODUCT_IMAGE.width;
 const imageHeight = image?.height || DEFAULT_PRODUCT_IMAGE.height;
+const responsiveImage = responsiveProductImage({ url: imageSrc, width: image?.width }, 'product', PRODUCT_IMAGE_SIZES.product);
 const variants = product?.isGiftCard
   ? [...product.variants.nodes].sort((a, b) => Number(a.price.amount) - Number(b.price.amount))
   : product?.variants.nodes || [];
@@ -70,10 +71,12 @@ const productSchema = product && initialVariant ? {
       <div class:list={['container', 'product-detail__grid', product.isGiftCard && 'product-detail__grid--gift-card']}>
         {!product.isGiftCard && <div class="product-gallery">
           <img
-            src={imageSrc}
+            {...responsiveImage}
             alt={imageAlt}
             width={imageWidth}
             height={imageHeight}
+            loading="eager"
+            fetchpriority="high"
           />
         </div>}
         <div class="product-detail__content">

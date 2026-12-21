@@ -1,5 +1,6 @@
 import { boardAttributes } from "../lib/board-customization";
 import { variantServingLabel } from '../lib/serving-size';
+import { PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
 import type { tourBookingService } from "../lib/shopify/tour-booking";
 type Availability = Awaited<
   ReturnType<ReturnType<typeof tourBookingService>["availability"]>
@@ -379,7 +380,16 @@ function initialize(root: HTMLElement) {
       find("[data-board-title]").textContent = board.title;
       const image = find<HTMLImageElement>("[data-board-image]");
       image.hidden = !board.image;
-      if (board.image) image.src = board.image;
+      if (board.image) {
+        const responsive = responsiveProductImage({ url: board.image, width: board.imageWidth }, 'thumbnail', PRODUCT_IMAGE_SIZES.booking);
+        image.sizes = responsive.sizes || '';
+        image.srcset = responsive.srcset || '';
+        image.src = responsive.src;
+      } else {
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        image.removeAttribute('src');
+      }
       image.alt = board.title;
       find<HTMLAnchorElement>("[data-board-link]").href =
         `/charcuterie-menu/p/${encodeURIComponent(board.handle)}`;
