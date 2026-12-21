@@ -3,11 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Button from '../components/Button.astro';
 import PressGrid from '../components/PressGrid.astro';
+const heroImage = '/images/hero-home.webp';
 ---
 
-<BaseLayout>
+<BaseLayout preloadHeroImage={heroImage}>
   <PageHero
-    image="/images/hero-home.webp"
+    image={heroImage}
     cropped
     title="Wine tours. Tasty boards. Lasting memories."
     description="Thoughtfully curated experiences made for slowing down, connecting, and savoring Virginia."

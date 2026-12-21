@@ -27,15 +27,17 @@ const tours = [
     price: 'Custom estimate',
   },
 ];
+const heroImage = '/images/bus-driver.webp';
 ---
 
 <BaseLayout
+  preloadHeroImage={heroImage}
   title="Your Experience Guide"
   description="Pickup details, tour types, pricing, vehicle information, policies, and everything else you need to plan an All ABoard VA wine tour."
-  image="/images/bus-driver.webp"
+  image={heroImage}
 >
   <PageHero
-    image="/images/bus-driver.webp"
+    image={heroImage}
     position="center 58%"
     title="Your Experience Guide"
     description="From pickup details to pricing—everything you need to plan your perfect day."

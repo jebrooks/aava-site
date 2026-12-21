@@ -61,6 +61,13 @@ the endpoint. `npm run test:newsletter` checks delivery, validation, and failure
 
 ## Static site images
 
+The homepage, Experiences, Charcuterie, and Experience Guide opt into a high-priority image
+preload in `BaseLayout` through `preloadHeroImage`. Each route shares one `heroImage` value
+between that preload and its `PageHero` background, so the browser can start the same image
+download from the document head and reuse it for the CSS background. Only the visible hero
+is preloaded; social metadata images do not trigger a preload. When changing a hero on these
+routes, update the shared value. New routes should opt in only for a visible hero background.
+
 Local marketing images are optimized files in `public/images/`. Their originals remain available
 in Git history and through `scripts/assets.curl`. Keep transparent artwork transparent, preserve
 aspect ratios, and retain enough resolution for the largest use across all routes.

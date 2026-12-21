@@ -18,15 +18,17 @@ if (isShopifyConfigured()) {
 const signatureProducts = selectSignatureBoards(shopifyProducts);
 const quickPick = shopifyProducts.find((product) =>
   product.handle === 'chefs-choice-charcuterie' || product.tags.includes('quick-pick'));
+const heroImage = '/images/hero-charcuterie.webp';
 ---
 
 <BaseLayout
+  preloadHeroImage={heroImage}
   title="Gourmet Charcuterie Boards"
   description="Explore handcrafted cheese and charcuterie boards for gatherings and special occasions, available for delivery in Northern Virginia."
-  image="/images/hero-charcuterie.webp"
+  image={heroImage}
 >
   <PageHero
-    image="/images/hero-charcuterie.webp"
+    image={heroImage}
     title="Charcuterie"
     cropped
     description="Beautifully arranged boards crafted to elevate any occasion, big or small."
