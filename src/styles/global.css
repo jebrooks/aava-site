@@ -599,16 +599,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   margin-bottom: 1.8rem;
 }
 
-.art-frame {
-  padding: clamp(1rem, 2vw, 1.8rem);
-  background: #dbe5df;
-  border-radius: 48% 52% 49% 51% / 41% 38% 62% 59%;
-}
-
-.art-frame img {
-  border-radius: inherit;
-}
-
 .home-gift {
   position: relative;
   overflow: hidden;

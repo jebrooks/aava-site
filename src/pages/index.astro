@@ -96,27 +96,16 @@ import PressGrid from '../components/PressGrid.astro';
     </div>
   </section>
 
-  <section class="section section--mist">
-    <div class="container split">
-      <div class="split__media art-frame">
-        <img
-          src="/images/about-founders.webp"
-          alt="All ABoard VA founders Colleen and Jim"
-          width="1500"
-          height="1125"
-          loading="lazy"
-        />
-      </div>
-      <div class="split__content">
-        <p class="eyebrow">About us</p>
-        <h2>Rooted in Virginia, made for connection.</h2>
-        <p class="lede">
-          Inspired by the beauty and history of Virginia, great flavors, and memorable moments, we
-          create elevated, down-to-earth experiences for groups big and small—with heart, taste,
-          and fun.
-        </p>
-        <Button href="/about">Meet Colleen & Jim</Button>
-      </div>
+  <section class="section section--mist" aria-labelledby="about-heading">
+    <div class="container--narrow center home-about">
+      <p class="eyebrow">About us</p>
+      <h2 id="about-heading">Rooted in Virginia, made for connection.</h2>
+      <p class="lede">
+        Inspired by the beauty and history of Virginia, great flavors, and memorable moments, we
+        create elevated, down-to-earth experiences for groups big and small—with heart, taste,
+        and fun.
+      </p>
+      <Button href="/about">Meet Colleen & Jim</Button>
     </div>
   </section>
 
@@ -140,5 +129,15 @@ import PressGrid from '../components/PressGrid.astro';
     margin: 1.5rem 0 0;
     text-align: center;
     font-weight: 600;
+  }
+
+  .home-about h2 {
+    font-size: clamp(1.8rem, 5vw, 3.5rem);
+  }
+
+  .home-about .lede {
+    max-width: 58ch;
+    margin: 0 auto 1.8rem;
+    text-wrap: balance;
   }
 </style>
