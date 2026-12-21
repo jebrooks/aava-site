@@ -59,6 +59,28 @@ The form confirms success only after the email provider accepts the notification
 a honeypot, same-origin checks, request-size limits, throttling, and retry idempotency protect
 the endpoint. `npm run test:newsletter` checks delivery, validation, and failure handling.
 
+## Static site images
+
+Local marketing images are optimized files in `public/images/`. Their originals remain available
+in Git history and through `scripts/assets.curl`. Keep transparent artwork transparent, preserve
+aspect ratios, and retain enough resolution for the largest use across all routes.
+
+`scripts/optimize-static-images.mjs` produces these delivery sizes from a separate directory of
+originals: header logo 400 px wide; homepage icons 260 px on the longest edge; Contact flourish
+700 px wide; footer flourish 240 px wide; front/passenger bus photos 1300 px wide; rear bus photo
+1200 px wide. Graphic resizing uses lossless WebP encoding to preserve lettering and illustration
+edges. The founders artwork retains its 1500 × 1185 resolution and transparency with WebP quality
+90; resized bus photographs use quality 85. The large `flourish-right.webp` remains the source
+for homepage decoration; the footer uses the separate `flourish-footer.webp`.
+
+Run `node scripts/optimize-static-images.mjs /path/to/original-images` to regenerate these files.
+The script rejects `public/images/` as input to avoid repeated lossy recompression. The full
+asset-refresh helper, `sh scripts/fetch-assets.sh`, downloads to a temporary directory and applies
+the same optimization before deployment; review its changes before committing. Hero images,
+the driver-side bus photo used as a hero, the Quick Pick photo, and Shopify catalog images are
+outside this static-image resize recipe. Keep image width/height attributes aligned with the
+generated dimensions, and review desktop/mobile layouts after replacing an image.
+
 ## Catalog images
 
 Manage product photos and alt text in **Shopify → Products**. Keep a high-quality original for

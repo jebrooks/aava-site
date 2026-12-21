@@ -78,11 +78,11 @@ next
 url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/4a01e996-f43a-4859-b1d0-251078dd7e1f/AllABoardVA_Bus_driver-side_2025_10_01.jpg?format=1200w"
 output = "public/images/bus-driver.webp"
 next
-url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/fa0f0ede-fb94-4960-8efb-b8ac212cbe97/AllABoardVA_Bus_front_2025_10_01.jpg?format=1200w"
+url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/fa0f0ede-fb94-4960-8efb-b8ac212cbe97/AllABoardVA_Bus_front_2025_10_01.jpg?format=1500w"
 output = "public/images/bus-front.webp"
 next
-url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/d3aa5e6c-b30d-450d-b72b-537654b3c209/AllABoardVA_Bus_passenger-side_2025_10_01.jpg?format=1200w"
+url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/d3aa5e6c-b30d-450d-b72b-537654b3c209/AllABoardVA_Bus_passenger-side_2025_10_01.jpg?format=1500w"
 output = "public/images/bus-passenger.webp"
 next
-url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/c6d640b0-ff18-4ace-a142-d0547925260b/AllABoardVA_Bus_back_2025_10_01.jpg?format=1200w"
+url = "https://images.squarespace-cdn.com/content/v1/67f98f516505ef3777f2de9a/c6d640b0-ff18-4ace-a142-d0547925260b/AllABoardVA_Bus_back_2025_10_01.jpg?format=1500w"
 output = "public/images/bus-back.webp"
