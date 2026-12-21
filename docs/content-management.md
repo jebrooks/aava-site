@@ -40,7 +40,7 @@ leading image hero retain the solid header. Maintain this behavior in `Header.as
 The footer matches the original Squarespace site's light background and Explore, Follow us,
 and Stay in the Loop columns. Marcellus owns the brand and signup heading; Montserrat owns
 navigation, newsletter copy, and the centered trust/legal lines. Contact details and social
-destinations still come from `src/data/site.ts`. The fourth social icon opens `/contact` in the
+destinations still come from `src/data/site.ts`. The contact icon opens `/contact` in the
 current tab. The trust line's **Learn more** link opens
 `/about#credentials`; maintain those credentials in `src/pages/about.astro`.
 
