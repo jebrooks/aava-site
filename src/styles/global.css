@@ -600,12 +600,19 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 }
 
 .art-frame {
-  padding: clamp(1rem, 2vw, 1.8rem);
+  container-type: inline-size;
+  width: min(100%, 36rem);
+  justify-self: center;
+  padding: clamp(1rem, 2vw, 1.5rem);
   background: #dbe5df;
   border-radius: 48% 52% 49% 51% / 41% 38% 62% 59%;
 }
 
 .art-frame img {
+  height: auto;
+  aspect-ratio: 6 / 7;
+  /* The portrait sits above and to the right of the map's center. */
+  object-position: 87% 9cqw;
   border-radius: inherit;
 }
 
@@ -1422,6 +1429,10 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   .about-hero__inner,
   .contact-layout {
     grid-template-columns: 1fr;
+  }
+
+  .art-frame {
+    width: min(100%, 19rem + 11vw);
   }
 
   .split--reverse > :first-child {
