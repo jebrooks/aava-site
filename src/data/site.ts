@@ -19,6 +19,6 @@ export const site = {
   social: [
     { href: 'https://www.tiktok.com/@allaboardva', label: 'TikTok' },
     { href: 'https://instagram.com/allaboardva', label: 'Instagram' },
-    { href: 'https://facebook.com/AllABoardVA', label: 'Facebook' },
+    { href: 'https://www.facebook.com/profile.php?id=61578145785278', label: 'Facebook' },
   ],
 } as const;
