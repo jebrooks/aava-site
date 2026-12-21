@@ -112,6 +112,7 @@ export function tourBookingService(deps: TourBookingDependencies) {
       handle: string;
       title: string;
       image: string | null;
+      imageWidth: number | null;
       variants: BookingVariant[];
       customization: ReturnType<typeof getBoardConfiguration>;
       servingCount?: { value: string } | null;
@@ -125,7 +126,7 @@ export function tourBookingService(deps: TourBookingDependencies) {
             nodes: Array<
               BookingProduct & {
                 title: string;
-                featuredImage: { url: string } | null;
+                featuredImage: { url: string; width: number | null } | null;
                 servingCount?: { value: string } | null;
               }
             >;
@@ -134,7 +135,7 @@ export function tourBookingService(deps: TourBookingDependencies) {
         } | null;
       } = await deps.storefront(
         `query TourCatalogBoards($handle:String!,$after:String){collection(handle:$handle){
-          products(first:50,after:$after){nodes{id handle title tags featuredImage{url} servingCount:metafield(namespace:"custom",key:"serving_count"){value} variants(first:100){nodes{${variantFields}}}}
+          products(first:50,after:$after){nodes{id handle title tags featuredImage{url width} servingCount:metafield(namespace:"custom",key:"serving_count"){value} variants(first:100){nodes{${variantFields}}}}
             pageInfo{hasNextPage endCursor}}
         }}`,
         { handle: deps.collectionHandle || "charcuterie", after },
@@ -154,6 +155,7 @@ export function tourBookingService(deps: TourBookingDependencies) {
             handle: product.handle,
             title: product.title,
             image: product.featuredImage?.url || null,
+            imageWidth: product.featuredImage?.width || null,
             variants,
             customization: getBoardConfiguration(product.handle),
             servingCount: product.servingCount,

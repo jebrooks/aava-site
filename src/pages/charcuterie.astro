@@ -84,7 +84,7 @@ const quickPick = shopifyProducts.find((product) =>
       </div>
       {signatureProducts.length ? (
         <div class="product-grid">
-          {signatureProducts.map((product) => <ProductCard product={product} />)}
+          {signatureProducts.map((product) => <ProductCard product={product} layout="signature" />)}
         </div>
       ) : (
         <p class="note">Signature boards are currently unavailable. Explore the full menu or <a href="/contact">contact us</a> for help choosing a board.</p>

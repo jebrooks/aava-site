@@ -59,6 +59,30 @@ The form confirms success only after the email provider accepts the notification
 a honeypot, same-origin checks, request-size limits, throttling, and retry idempotency protect
 the endpoint. `npm run test:newsletter` checks delivery, validation, and failure handling.
 
+## Catalog images
+
+Manage product photos and alt text in **Shopify → Products**. Keep a high-quality original for
+each photo; do not upload separate mobile/desktop copies. The site requests responsive versions
+from Shopify's CDN, which transforms and caches them as needed without adding product media.
+Replacing a photo in Shopify supplies a new versioned image URL on subsequent catalog loads.
+
+`src/lib/product-image.ts` owns the responsive widths and layout sizes used by catalog and
+Signature Boards cards, product pages, cart lines, and booking board thumbnails:
+
+| Placement | Width candidates (pixels) | Maximum width |
+| --- | --- | --- |
+| Cart and tour-booking thumbnails | 120, 240, 360 | 360 |
+| Catalog and Signature Boards cards | 240, 400, 600, 800 | 800 |
+| Main product photo | 480, 800, 1200, 1600 | 1600 |
+
+Candidates are capped at the original width to avoid upscaling. The browser chooses a version
+using the displayed width and screen density; height follows the photo's original aspect ratio,
+with existing card/thumbnail cropping preserved. Main product photos load eagerly with high
+priority; cards retain lazy loading. Keep the `sizes` fallbacks aligned with `global.css` when
+changing these layouts. Local missing-photo fallbacks and non-Shopify URLs remain unchanged.
+No Astro image-processing service, Shopify catalog writes, or new configuration is required.
+Run `npm run test:catalog` when changing image URL generation or width limits.
+
 ## Signature Boards
 
 The `/charcuterie#signature` section displays every storefront-visible **Charcuterie** product
