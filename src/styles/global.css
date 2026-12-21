@@ -599,16 +599,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   margin-bottom: 1.8rem;
 }
 
-.art-frame {
-  padding: clamp(1rem, 2vw, 1.8rem);
-  background: #dbe5df;
-  border-radius: 48% 52% 49% 51% / 41% 38% 62% 59%;
-}
-
-.art-frame img {
-  border-radius: inherit;
-}
-
 .home-gift {
   position: relative;
   overflow: hidden;
@@ -711,31 +701,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   .press-grid {
     grid-template-columns: 1fr;
   }
-}
-
-.quote-block {
-  max-width: 900px;
-  margin-inline: auto;
-  text-align: center;
-}
-
-.quote-block blockquote {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.7rem, 3.5vw, 3.4rem);
-  line-height: 1.38;
-}
-
-.quote-block cite {
-  display: block;
-  margin-top: 1.7rem;
-  color: var(--burgundy);
-  font-family: var(--font-body);
-  font-size: 0.76rem;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .check-list {
