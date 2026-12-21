@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Button from '../components/Button.astro';
-import { press } from '../data/press';
+import PressGrid from '../components/PressGrid.astro';
 ---
 
 <BaseLayout>
@@ -91,17 +91,8 @@ import { press } from '../data/press';
         <h2 id="press-heading">Sharing the story behind All ABoard VA</h2>
         <p>Recent features from around Northern Virginia.</p>
       </div>
-      <div class="press-grid">
-        {press.map((item) => (
-          <a class="press-card" href={item.href} target="_blank" rel="noreferrer">
-            <img src={item.image} alt="" width="750" height="563" loading="lazy" />
-            <div>
-              <h3>{item.title}</h3>
-              <p>Read the feature →</p>
-            </div>
-          </a>
-        ))}
-      </div>
+      <PressGrid heading="h3" />
+      <p class="press-archive"><a href="/press">See all press</a></p>
     </div>
   </section>
 
@@ -145,4 +136,9 @@ import { press } from '../data/press';
     font-size: clamp(2rem, 5.4vw, 4.5rem);
   }
 
+  .press-archive {
+    margin: 1.5rem 0 0;
+    text-align: center;
+    font-weight: 600;
+  }
 </style>

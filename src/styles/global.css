@@ -650,12 +650,18 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 
 .press-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.4rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: clamp(0.75rem, 1.6vw, 1.4rem);
 }
 
 .press-card {
-  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 2vw, 1.75rem) 0.75rem;
+  text-align: center;
   color: var(--ink);
   background: white;
   border: 1px solid var(--line);
@@ -669,15 +675,10 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   transform: translateY(-5px);
 }
 
-.press-card img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-bottom: 1px solid var(--line);
-}
-
-.press-card div {
-  padding: 1.2rem 1.35rem;
+.press-card :is(h2, h3) {
+  margin: 0;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  overflow-wrap: anywhere;
 }
 
 .press-card p {
@@ -687,6 +688,29 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   font-weight: 760;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+@media (max-width: 1020px) {
+  .press-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .press-card :is(h2, h3) {
+    font-size: clamp(1rem, 3.5vw, 1.4rem);
+  }
+}
+
+@media (max-width: 540px) {
+  .press-card p {
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 374px) {
+  .press-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .quote-block {
@@ -1507,7 +1531,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     background: rgba(35, 27, 29, 0.32);
   }
 
-  .press-grid,
   .product-grid,
   .info-columns,
   .footer-inner {
