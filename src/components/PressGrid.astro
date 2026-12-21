@@ -1,0 +1,21 @@
+---
+import { press } from '../data/press';
+
+interface Props {
+  heading: 'h2' | 'h3';
+}
+
+const { heading: Heading } = Astro.props;
+---
+
+<div class="press-grid">
+  {press.map((item) => (
+    <a class="press-card" href={item.href} target="_blank" rel="noreferrer">
+      <img src={item.image} alt="" width="750" height="563" loading="lazy" />
+      <div>
+        <Heading>{item.title}</Heading>
+        <p>Read the feature <span aria-hidden="true">→</span><span class="visually-hidden"> (opens in a new tab)</span></p>
+      </div>
+    </a>
+  ))}
+</div>
