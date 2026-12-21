@@ -288,7 +288,7 @@ import { site } from '../data/site';
     return row;
   }
 
-  function renderCart(value: ShopifyCart | null, { openingCheckout = false } = {}) {
+  function renderCart(value: ShopifyCart | null, { openingCheckout = false, keepDeliveryEditor = false } = {}) {
     const cart = value || {
       id: '', checkoutUrl: '', totalQuantity: 0, attributes: [], lines: { nodes: [] },
       cost: {
@@ -323,15 +323,19 @@ import { site } from '../data/site';
     const attrs = Object.fromEntries(cart.attributes.map((attribute) => [attribute.key, attribute.value]));
     const locked = attrs['Checkout locked'] === 'true';
     const hasSavedWindow = Boolean(attrs['Delivery ZIP'] && attrs['Delivery slot key'] && attrs['Delivery date'] && attrs['Delivery window']);
-    if (deliveryForm) deliveryForm.hidden = !needsDelivery || hasSavedWindow;
+    // Saving a time must not collapse the calendar beneath the customer's viewport.
+    const editingDelivery = keepDeliveryEditor && needsDelivery && hasSavedWindow;
+    if (deliveryForm) deliveryForm.hidden = !needsDelivery || (hasSavedWindow && !editingDelivery);
     if (changeDelivery) {
-      changeDelivery.hidden = !needsDelivery || !hasSavedWindow;
+      changeDelivery.hidden = !needsDelivery || !hasSavedWindow || editingDelivery;
       changeDelivery.textContent = 'Change delivery window';
     }
-    if (slotField) slotField.hidden = true;
-    if (deliveryCalendar) deliveryCalendar.hidden = true;
-    if (deliveryStatus) deliveryStatus.textContent = '';
-    if (hasSavedWindow && selectedDelivery && needsDelivery) {
+    if (!editingDelivery) {
+      if (slotField) slotField.hidden = true;
+      if (deliveryCalendar) deliveryCalendar.hidden = true;
+      if (deliveryStatus) deliveryStatus.textContent = '';
+    }
+    if (hasSavedWindow && selectedDelivery && needsDelivery && !editingDelivery) {
       selectedDelivery.hidden = false;
       selectedDelivery.replaceChildren();
       const label = element('strong');
@@ -439,7 +443,7 @@ import { site } from '../data/site';
         zip: zipInput?.value,
         slotKey: slotSelect.value,
       });
-      renderCart(cart);
+      renderCart(cart, { keepDeliveryEditor: true });
       if (!cart) return;
       if (deliveryStatus) deliveryStatus.textContent = 'Delivery window added to your order.';
     } catch (error) {

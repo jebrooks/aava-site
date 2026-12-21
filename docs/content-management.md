@@ -127,7 +127,11 @@ a time in the select box. Available dates load automatically, without a Check da
 a ZIP code lookup. The ZIP code is still required and validated when saving and at checkout.
 Only dates with eligible windows can be selected; closures, insufficient
 notice, and dates outside the horizon are disabled. The time list contains only the selected
-date’s windows. Choosing a time saves the window automatically; there is no reservation button. At selection and checkout, the site validates the schedule and shared blackout dates, and copies
+date’s windows. Choosing a time saves the window automatically; there is no reservation button.
+The calendar and time selector stay open after saving so the page does not collapse and move
+the customer's viewport. Customers can choose another date/time directly; reopening the cart
+shows the saved summary with a **Change delivery window** button.
+At selection and checkout, the site validates the schedule and shared blackout dates, and copies
 the date, window, and timezone onto each physical board's line properties for Shopify's order
 summary. Existing open checkouts are preserved by creating replacement carts when details change.
 Older saved carts have reservation lines removed when selecting delivery or returning to checkout.
