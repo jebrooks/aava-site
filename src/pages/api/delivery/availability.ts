@@ -12,9 +12,12 @@ export const GET: APIRoute = async ({ url, request }) => {
     if (!allowRequest(`delivery:${ip}`, 60, 60 * 1000)) {
       throw new ShopifyApiError('Too many availability requests.', 429);
     }
-    const availability = url.searchParams.get('calendar') === '1'
-      ? await getDeliveryCalendar()
-      : await getAvailableDeliverySlots(url.searchParams.get('zip') || '');
+    if (url.searchParams.get('calendar') === '1') return json(await getDeliveryCalendar());
+    const availability = await getAvailableDeliverySlots(url.searchParams.get('zip') || '');
+    // The menu only needs coverage and whether any times are open.
+    if (url.searchParams.get('summary') === '1') {
+      return json({ eligible: availability.eligible, hasTimes: availability.slots.some(slot => slot.available) });
+    }
     return json(availability);
   } catch (error) {
     return apiError(error);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 import {parseBlackoutDates} from '../src/lib/blackout-dates.ts';
 import {loadSharedBlackoutDates} from '../src/lib/shopify/blackouts.ts';
+import {checkDeliveryZip} from '../src/lib/delivery-zip.ts';
 
 test('shared list validates real dates, supports arbitrary lengths and explicit empty lists',()=>{
  assert.deepEqual(parseBlackoutDates('2026-12-25\n2026-11-25,2026-12-25'),['2026-11-25','2026-12-25']);
@@ -31,6 +32,28 @@ test('delivery selection has no inventory dependency and rechecks shared blackou
  const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null,ws:false},optimizeDeps:{noDiscovery:true,include:[]},define:{'import.meta.env.DELIVERY_SCHEDULE_JSON':JSON.stringify(JSON.stringify(config))},plugins:[{name:'delivery-fixtures',enforce:'pre',resolveId(id){if(id==='./client')return '\0delivery-client';},load(id){if(id==='\0delivery-client')return `export class ShopifyApiError extends Error { constructor(message,status=502){super(message);this.status=status;} } export function adminGraphql(...args){return globalThis.__sharedDeliveryTest.graphql(...args);}`;}}]});
  t.after(async()=>{await server.close();delete globalThis.__sharedDeliveryTest;});
  const service=await server.ssrLoadModule('/src/lib/shopify/schedule.ts');
+ await t.test('the menu checks Shopify ZIP eligibility separately from open times', async () => {
+  const { GET } = await server.ssrLoadModule('/src/pages/api/delivery/availability.ts');
+  const signal = new AbortController().signal;
+  const fetchZip = async path => {
+    const url = new URL(path, 'https://example.com');
+    assert.match(url.searchParams.get('zip'), /^\d{5}$/);
+    const response = await GET({ url, request: new Request(url) });
+    assert.equal(response.status, 200);
+    assert.deepEqual(Object.keys(await response.clone().json()).sort(), ['eligible', 'hasTimes']);
+    return response;
+  };
+  assert.equal(await checkDeliveryZip('22205-1234', signal, fetchZip), 'available');
+  assert.equal(await checkDeliveryZip('99999', signal, fetchZip), 'outside');
+  const original = fields.weekly_windows;
+  fields.weekly_windows = '{}';
+  assert.equal(await checkDeliveryZip('22205', signal, fetchZip), 'no-times');
+  fields.weekly_windows = original;
+  await assert.rejects(checkDeliveryZip('22205abc', signal, () => assert.fail('Invalid ZIP sent')), /Invalid ZIP/);
+  for (const response of [Response.json({}), Response.json({eligible:false,hasTimes:false}, {status:503})]) {
+    await assert.rejects(checkDeliveryZip('22205', signal, async () => response), /unavailable/);
+  }
+ });
  const calendar=await service.getDeliveryCalendar(now);
  assert.ok(calendar.slots.length);
  assert.ok(!calendar.slots.some(s=>s.date==='2026-11-14'));

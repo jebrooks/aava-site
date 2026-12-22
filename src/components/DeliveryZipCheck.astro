@@ -1,0 +1,169 @@
+---
+import { site } from '../data/site';
+---
+
+<section class="delivery-check section--cream" aria-labelledby="delivery-check-title">
+  <div class="container">
+    <form data-delivery-check hidden novalidate>
+      <div class="delivery-check__row">
+        <h2 id="delivery-check-title">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          Do we deliver to you?
+        </h2>
+        <div class="delivery-check__controls">
+          <label for="delivery-check-zip" class="visually-hidden">Delivery ZIP code</label>
+          <input id="delivery-check-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code"
+            placeholder="ZIP code" aria-describedby="delivery-check-result" required />
+          <button type="submit" class="button">Check delivery</button>
+        </div>
+      </div>
+      <p id="delivery-check-result" role="status" aria-atomic="true">
+        <span data-result></span>
+        <span data-call hidden>{' '}Call <a href={site.phoneHref}>{site.phoneDisplay}</a> to ask about delivery.</span>
+      </p>
+    </form>
+    <noscript>Call <a href={site.phoneHref}>{site.phoneDisplay}</a> to check delivery to your ZIP code.</noscript>
+  </div>
+</section>
+
+<script>
+  import { checkDeliveryZip, deliveryZip, initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
+
+  const form = document.querySelector<HTMLFormElement>('[data-delivery-check]');
+  if (form) {
+    const input = form.querySelector('input')!;
+    const button = form.querySelector('button')!;
+    const result = form.querySelector<HTMLElement>('[data-result]')!;
+    const call = form.querySelector<HTMLElement>('[data-call]')!;
+    let pending: AbortController | undefined;
+    input.value = initialDeliveryZip(input.value);
+    form.hidden = false;
+
+    input.addEventListener('input', () => {
+      pending?.abort();
+      pending = undefined;
+      rememberMenuZip(input.value);
+      button.disabled = false;
+      input.removeAttribute('aria-invalid');
+      result.textContent = '';
+      call.hidden = true;
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (pending) return;
+      const zip = deliveryZip(input.value);
+      call.hidden = true;
+      if (!zip) {
+        result.textContent = 'Enter a 5-digit ZIP code or ZIP+4.';
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+
+      const request = new AbortController();
+      pending = request;
+      const timeout = window.setTimeout(() => request.abort(), 12_000);
+      button.disabled = true;
+      result.textContent = 'Checking delivery…';
+      try {
+        const status = await checkDeliveryZip(zip, request.signal);
+        if (pending !== request) return;
+        rememberMenuZip(status === 'outside' ? '' : zip);
+        if (status === 'outside') {
+          result.textContent = `${zip} is outside our online delivery area.`;
+          call.hidden = false;
+        } else if (status === 'no-times') {
+          result.textContent = `We deliver to ${zip}, but no delivery times are available right now.`;
+          call.hidden = false;
+        } else {
+          result.textContent = `Yes, we deliver to ${zip}! Choose your delivery date and time in the cart.`;
+        }
+      } catch {
+        if (pending !== request) return;
+        result.textContent = 'We couldn’t check delivery right now. Please try again.';
+        call.hidden = false;
+      } finally {
+        window.clearTimeout(timeout);
+        if (pending === request) {
+          pending = undefined;
+          button.disabled = false;
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .delivery-check {
+    padding-block: clamp(1.25rem, 3vw, 2rem);
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .delivery-check__row,
+  .delivery-check__controls,
+  h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .delivery-check__row {
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+  }
+
+  svg {
+    color: var(--burgundy);
+  }
+
+  .delivery-check__controls {
+    width: min(100%, 22rem);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding-inline: 0.875rem;
+    color: var(--ink);
+    background: white;
+    border: 1px solid rgba(51, 47, 48, 0.28);
+    border-radius: 7px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: wait;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    text-wrap: balance;
+  }
+
+  p:has([data-result]:not(:empty)) {
+    margin-top: 0.875rem;
+  }
+
+  @media (max-width: 380px) {
+    button {
+      padding-inline: 0.9rem;
+      font-size: 0.7rem;
+    }
+  }
+</style>

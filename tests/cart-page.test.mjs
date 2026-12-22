@@ -1,6 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartPageState, quantityPreview } from '../src/lib/cart-page.ts';
+import { deliveryZip, initialDeliveryZip, rememberMenuZip } from '../src/lib/delivery-zip.ts';
+
+test('a tab remembers the menu ZIP without overriding saved or manually entered delivery details', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
+  });
+  const values = new Map();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  } });
+  assert.equal(initialDeliveryZip(''), '');
+  rememberMenuZip(' 22205-1234 ');
+  assert.equal(initialDeliveryZip(''), '22205-1234');
+  assert.equal(initialDeliveryZip('22201'), '22201');
+  assert.equal(initialDeliveryZip('22201', '22203'), '22203');
+  for (const invalid of ['', '222', '222051', '22205-12', '22205abc']) {
+    rememberMenuZip('22205');
+    assert.equal(initialDeliveryZip(''), '22205');
+    assert.equal(deliveryZip(invalid), '');
+    rememberMenuZip(invalid);
+    assert.equal(initialDeliveryZip(''), '');
+  }
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get() { throw new Error('Blocked'); } });
+  assert.doesNotThrow(() => rememberMenuZip('22205'));
+  assert.equal(initialDeliveryZip(''), '');
+  assert.equal(initialDeliveryZip('', '22201'), '22201');
+});
 
 const usd = amount => ({ amount, currencyCode: 'USD' });
 function fixture() {

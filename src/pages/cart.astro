@@ -73,6 +73,7 @@ import { site } from '../data/site';
   import { servingCount } from '../lib/serving-size';
   import { PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
   import { deliveryCalendarMonth } from '../lib/delivery-calendar';
+  import { initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
   import { cartPageState, quantityPreview, type CartUpdate } from '../lib/cart-page';
   import { CART_ID_KEY, CART_COUNT_KEY, CART_CHECKOUT_KEY, customerCartQuantity, isMissingCartResponse, loadStoredCart, markCartCheckout } from '../lib/cart-session';
 
@@ -164,6 +165,7 @@ import { site } from '../data/site';
   }
 
   zipInput?.addEventListener('input', () => {
+    rememberMenuZip('');
     if (zipInput.validity.valid && slotSelect?.value) void saveDeliveryWindow();
   });
 
@@ -394,6 +396,9 @@ import { site } from '../data/site';
   }
 
   function renderDelivery(attrs: Record<string, string>, view: 'hidden' | 'editing' | 'summary' | 'calendar') {
+    if (zipInput && (view === 'calendar' || view === 'summary')) {
+      zipInput.value = initialDeliveryZip(zipInput.value, attrs['Delivery ZIP']);
+    }
     if (deliveryForm) deliveryForm.hidden = view === 'hidden' || view === 'summary';
     if (changeDelivery) {
       changeDelivery.hidden = view !== 'summary';
@@ -412,7 +417,6 @@ import { site } from '../data/site';
       const detail = element('p');
       detail.textContent = `${attrs['Delivery date'] || ''} · ${attrs['Delivery window'] || ''} · ZIP ${attrs['Delivery ZIP'] || ''}`;
       selectedDelivery.append(label, detail);
-      if (zipInput && attrs['Delivery ZIP']) zipInput.value = attrs['Delivery ZIP'];
     } else if (selectedDelivery) {
       selectedDelivery.hidden = true;
     }

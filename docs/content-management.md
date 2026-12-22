@@ -174,6 +174,16 @@ reversed in both settings. Saved settings and public eligibility were verified a
 customers to call **714-715-9836** to ask about delivery; a phone discussion does not mark a ZIP
 eligible or bypass saving/checkout validation.
 
+The optional ZIP checker below the banner on `/charcuterie-menu` uses the same delivery schedule
+as the cart. A ZIP can be in the delivery area even when no dates are open. The checker shows
+that separately from an unsupported ZIP or a failed lookup. Maintain the checker in
+`src/components/DeliveryZipCheck.astro` and the phone link in `src/data/site.ts`.
+
+The browser tab remembers a complete ZIP or ZIP+4 from the checker to fill an empty delivery
+ZIP field in the cart. Only the first five digits are sent for the lookup. Clearing or changing
+the entry to an invalid or unsupported ZIP removes the suggestion. A saved delivery ZIP or a
+customer edit in the cart takes precedence. The checker never saves a delivery window.
+
 Conventional Standard/Express shipping is disabled in **Markets → United
 States → Shipping**; local delivery remains configured separately. Automatic delivery estimates
 are off because a generic fulfillment estimate does not represent the selected delivery window.
