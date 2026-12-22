@@ -1349,6 +1349,7 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     position: relative;
     z-index: 2;
     display: block;
+    margin-inline: auto 0.5rem;
   }
 
   .site-header[data-menu-open] .menu-toggle span:first-child {
@@ -1359,27 +1360,24 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     transform: translateY(-4.5px) rotate(-45deg);
   }
 
-  .primary-nav {
+  .primary-nav ul {
     position: fixed;
     z-index: 1;
     top: 0;
     right: 0;
-    display: flex;
+    display: none;
     width: min(88vw, 430px);
     height: 100svh;
     padding: 8rem 2.5rem 3rem;
+    overflow-y: auto;
     background: var(--cream);
     box-shadow: -20px 0 70px rgba(34, 28, 29, 0.17);
     flex-direction: column;
     align-items: flex-start;
-    transform: translateX(110%);
-    visibility: hidden;
-    transition: transform 220ms ease, visibility 220ms;
   }
 
-  .site-header[data-menu-open] .primary-nav {
-    transform: translateX(0);
-    visibility: visible;
+  .site-header[data-menu-open] .primary-nav ul {
+    display: flex;
   }
 
   .site-header[data-menu-open]::before {
@@ -1388,11 +1386,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     inset: 0;
     content: '';
     background: rgba(20, 14, 15, 0.32);
-  }
-
-  .primary-nav ul {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .primary-nav ul a {
@@ -1404,7 +1397,29 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   }
 
   .cart-link {
-    margin-top: 1.5rem;
+    z-index: 2;
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+  }
+
+  .cart-link svg {
+    width: 26px;
+  }
+
+  .cart-label {
+    display: none;
+  }
+
+  .cart-link .cart-count {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.3rem;
+    line-height: 1;
+    text-shadow: none;
   }
 
   .split,
@@ -1576,6 +1591,10 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 }
 
 /* Headless commerce */
+
+.cart-count[hidden] {
+  display: none;
+}
 
 .cart-count {
   display: inline-grid;
@@ -2190,10 +2209,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   .tour-ingredient-grid { grid-template-columns: minmax(0, 1fr); }
 }
 [data-tour-booking] [hidden] { display: none !important; }
-
-@media (max-width: 859px) {
-  .site-header:not([data-menu-open]) .primary-nav { display: none; }
-}
 
 [data-cart-app] [hidden] { display: none !important; }
 
