@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
+import DeliveryZipResult from './DeliveryZipResult.astro';
 ---
 
 <section class="delivery-check section--cream" aria-labelledby="delivery-check-title">
@@ -20,79 +21,46 @@ import { site } from '../data/site';
           <button type="submit" class="button">Check delivery</button>
         </div>
       </div>
-      <p id="delivery-check-result" role="status" aria-atomic="true">
-        <span data-result></span>
-        <span data-call hidden>{' '}Call <a href={site.phoneHref}>{site.phoneDisplay}</a> to ask about delivery.</span>
-      </p>
+      <DeliveryZipResult id="delivery-check-result" />
     </form>
     <noscript>Call <a href={site.phoneHref}>{site.phoneDisplay}</a> to check delivery to your ZIP code.</noscript>
   </div>
 </section>
 
 <script>
-  import { checkDeliveryZip, deliveryZip, initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
+  import { createDeliveryZipCheck, deliveryZip, initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
 
   const form = document.querySelector<HTMLFormElement>('[data-delivery-check]');
   if (form) {
     const input = form.querySelector('input')!;
     const button = form.querySelector('button')!;
-    const result = form.querySelector<HTMLElement>('[data-result]')!;
-    const call = form.querySelector<HTMLElement>('[data-call]')!;
-    let pending: AbortController | undefined;
+    const checker = createDeliveryZipCheck(form.querySelector<HTMLElement>('#delivery-check-result')!, 'menu');
     input.value = initialDeliveryZip(input.value);
     form.hidden = false;
 
     input.addEventListener('input', () => {
-      pending?.abort();
-      pending = undefined;
+      checker.clear();
       rememberMenuZip(input.value);
       button.disabled = false;
       input.removeAttribute('aria-invalid');
-      result.textContent = '';
-      call.hidden = true;
     });
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (pending) return;
+      if (button.disabled) return;
       const zip = deliveryZip(input.value);
-      call.hidden = true;
       if (!zip) {
-        result.textContent = 'Enter a 5-digit ZIP code or ZIP+4.';
+        checker.clear('Enter a 5-digit ZIP code or ZIP+4.');
         input.setAttribute('aria-invalid', 'true');
         input.focus();
         return;
       }
 
-      const request = new AbortController();
-      pending = request;
-      const timeout = window.setTimeout(() => request.abort(), 12_000);
       button.disabled = true;
-      result.textContent = 'Checking delivery…';
-      try {
-        const status = await checkDeliveryZip(zip, request.signal);
-        if (pending !== request) return;
-        rememberMenuZip(status === 'outside' ? '' : zip);
-        if (status === 'outside') {
-          result.textContent = `${zip} is outside our online delivery area.`;
-          call.hidden = false;
-        } else if (status === 'no-times') {
-          result.textContent = `We deliver to ${zip}, but no delivery times are available right now.`;
-          call.hidden = false;
-        } else {
-          result.textContent = `Yes, we deliver to ${zip}! Choose your delivery date and time in the cart.`;
-        }
-      } catch {
-        if (pending !== request) return;
-        result.textContent = 'We couldn’t check delivery right now. Please try again.';
-        call.hidden = false;
-      } finally {
-        window.clearTimeout(timeout);
-        if (pending === request) {
-          pending = undefined;
-          button.disabled = false;
-        }
-      }
+      const status = await checker.check(zip);
+      if (!status) return;
+      rememberMenuZip(status === 'outside' ? '' : zip);
+      button.disabled = false;
     });
   }
 </script>
@@ -148,16 +116,6 @@ import { site } from '../data/site';
 
   button:disabled {
     cursor: wait;
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.9rem;
-    text-wrap: balance;
-  }
-
-  p:has([data-result]:not(:empty)) {
-    margin-top: 0.875rem;
   }
 
   @media (max-width: 380px) {

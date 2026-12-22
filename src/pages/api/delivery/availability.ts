@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ url, request }) => {
     }
     if (url.searchParams.get('calendar') === '1') return json(await getDeliveryCalendar());
     const availability = await getAvailableDeliverySlots(url.searchParams.get('zip') || '');
-    // The menu only needs coverage and whether any times are open.
+    // ZIP checks only need coverage and whether any times are open.
     if (url.searchParams.get('summary') === '1') {
       return json({ eligible: availability.eligible, hasTimes: availability.slots.some(slot => slot.available) });
     }

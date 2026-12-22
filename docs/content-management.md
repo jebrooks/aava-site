@@ -183,6 +183,10 @@ The browser tab remembers a complete ZIP or ZIP+4 from the checker to fill an em
 ZIP field in the cart. Only the first five digits are sent for the lookup. Clearing or changing
 the entry to an invalid or unsupported ZIP removes the suggestion. A saved delivery ZIP or a
 customer edit in the cart takes precedence. The checker never saves a delivery window.
+The cart automatically checks a five-digit ZIP, a complete ZIP+4, or a prefilled ZIP when
+the delivery form opens. Editing the ZIP clears the previous result. The menu and cart
+share the messages in `src/lib/delivery-zip.ts` and the phone link in `DeliveryZipResult.astro`.
+Only the menu reminds customers to choose a date and time in the cart.
 
 Conventional Standard/Express shipping is disabled in **Markets → United
 States → Shipping**; local delivery remains configured separately. Automatic delivery estimates
@@ -196,6 +200,8 @@ date’s windows. Choosing a time saves the window automatically; there is no re
 The calendar and time selector stay open after saving so the page does not collapse and move
 the customer's viewport. Customers can choose another date/time directly; reopening the cart
 shows the saved summary with a **Change delivery window** button.
+When editing saved delivery details, customers can choose **Keep saved window** to restore
+the previous ZIP and time. Checkout waits for a saved selection.
 Changing a quantity keeps the open calendar, selected date, time and ZIP in place while
 Shopify confirms the updated line price, subtotal and total. A saved summary stays closed
 until the customer chooses to change it. Removing the last physical item hides delivery.

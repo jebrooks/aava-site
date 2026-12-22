@@ -36,3 +36,51 @@ export async function checkDeliveryZip(zip: string, signal: AbortSignal, fetcher
   if (!data.eligible) return 'outside';
   return data.hasTimes ? 'available' : 'no-times';
 }
+
+export function createDeliveryZipCheck(output: HTMLElement, page: 'menu' | 'cart', fetcher = fetch) {
+  const message = output.querySelector<HTMLElement>('[data-result]')!;
+  const call = output.querySelector<HTMLElement>('[data-call]')!;
+  let pending: AbortController | undefined;
+
+  function clear(text = '') {
+    pending?.abort();
+    pending = undefined;
+    message.textContent = text;
+    call.hidden = true;
+  }
+
+  async function check(value: string) {
+    clear();
+    const zip = deliveryZip(value);
+    if (!zip) return;
+
+    const request = new AbortController();
+    pending = request;
+    const timeout = setTimeout(() => request.abort(), 12_000);
+    message.textContent = 'Checking delivery…';
+    try {
+      const status = await checkDeliveryZip(zip, request.signal, fetcher);
+      if (pending !== request) return;
+      call.hidden = status === 'available';
+      if (status === 'outside') {
+        message.textContent = `${zip} is outside our online delivery area.`;
+      } else if (status === 'no-times') {
+        message.textContent = `We deliver to ${zip}, but no delivery times are available right now.`;
+      } else {
+        const reminder = page === 'menu' ? ' Choose your delivery date and time in the cart.' : '';
+        message.textContent = `Yes, we deliver to ${zip}!${reminder}`;
+      }
+      return status;
+    } catch {
+      if (pending !== request) return;
+      message.textContent = 'We couldn’t check delivery right now. Please try again.';
+      call.hidden = false;
+      return 'error' as const;
+    } finally {
+      clearTimeout(timeout);
+      if (pending === request) pending = undefined;
+    }
+  }
+
+  return { check, clear };
+}
