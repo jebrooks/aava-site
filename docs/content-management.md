@@ -184,6 +184,9 @@ date’s windows. Choosing a time saves the window automatically; there is no re
 The calendar and time selector stay open after saving so the page does not collapse and move
 the customer's viewport. Customers can choose another date/time directly; reopening the cart
 shows the saved summary with a **Change delivery window** button.
+Changing a quantity keeps the open calendar, selected date, time and ZIP in place while
+Shopify confirms the updated line price, subtotal and total. A saved summary stays closed
+until the customer chooses to change it. Removing the last physical item hides delivery.
 At selection and checkout, the site validates the schedule and shared blackout dates, and copies
 the date, window, and timezone onto each physical board's line properties for Shopify's order
 summary. Existing open checkouts are preserved by creating replacement carts when details change.
