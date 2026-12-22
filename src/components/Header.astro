@@ -36,8 +36,8 @@ const isActive = (href: string) =>
       <span></span><span></span>
     </button>
 
-    <nav class="primary-nav" id="primary-navigation" aria-label="Primary navigation" data-menu>
-      <ul>
+    <nav class="primary-nav" aria-label="Primary navigation" data-menu>
+      <ul id="primary-navigation">
         {site.nav.map((item) => (
           <li>
             <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
@@ -51,7 +51,7 @@ const isActive = (href: string) =>
           <path d="M3 4h2l2.2 10.1a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H7" />
           <circle cx="10" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" />
         </svg>
-        <span>Cart</span><span class="cart-count" data-cart-count hidden>0</span>
+        <span class="cart-label">Cart</span><span class="cart-count" data-cart-count hidden>0</span>
       </a>
     </nav>
   </div>
@@ -116,10 +116,14 @@ const isActive = (href: string) =>
   import { CART_COUNT_KEY, refreshCartAfterCheckout } from '../lib/cart-session';
 
   const count = document.querySelector<HTMLElement>('[data-cart-count]');
+  const cartLink = count?.closest('a');
   function setCartCount(value: number) {
     if (!count) return;
     count.textContent = String(value);
     count.hidden = value < 1;
+    cartLink?.setAttribute('aria-label', value > 0
+      ? `Open shopping cart, ${value} ${value === 1 ? 'item' : 'items'}`
+      : 'Open shopping cart');
   }
   const showStoredCount = () => setCartCount(Number(localStorage.getItem(CART_COUNT_KEY) || 0));
   async function checkCheckoutReturn() {

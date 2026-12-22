@@ -34,8 +34,10 @@ links, images, prices and serving counts.
 
 The shared header overlays the image when `PageHero` is the first element in the page's main
 content. It becomes solid after scrolling or while the mobile menu is open. Pages without a
-leading image hero retain the solid header. Maintain this behavior in `Header.astro` and
-`src/styles/global.css`; announcements remain managed in Shopify.
+leading image hero retain the solid header. Below 860px the cart icon stays to the right of
+the menu button, with an item count when the cart has items. Only the navigation links
+collapse into the menu. Maintain the header in `Header.astro` and `src/styles/global.css`.
+Announcements remain managed in Shopify.
 
 The footer matches the original Squarespace site's light background and Explore, Follow us,
 and Stay in the Loop columns. Marcellus owns the brand and signup heading; Montserrat owns
