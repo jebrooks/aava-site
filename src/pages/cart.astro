@@ -264,15 +264,41 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
       content.append(delivery, edit);
     }
     const controls = element('div', 'cart-line__controls');
+    const field = element('div');
     const label = element('label');
-    label.textContent = 'Quantity ';
+    label.textContent = 'Quantity';
+    const stepper = element('div', 'cart-quantity');
     const input = element('input');
+    input.id = `cart-quantity-${index}`;
+    label.htmlFor = input.id;
     input.type = 'number';
     input.min = '0';
     input.max = '50';
     input.value = String(line.quantity);
     input.inputMode = 'numeric';
-    label.append(input);
+    function stepButton(direction: 'Decrease' | 'Increase') {
+      const button = element('button');
+      button.type = 'button';
+      button.id = `${input.id}-${direction.toLowerCase()}`;
+      button.setAttribute('aria-label', `${direction} quantity for ${line.merchandise.product.title}`);
+      button.addEventListener('click', () => {
+        if (input.readOnly || button.getAttribute('aria-disabled') === 'true') return;
+        if (!input.value || !input.validity.valid) input.value = String(line.quantity);
+        if (direction === 'Increase') input.stepUp();
+        else input.stepDown();
+        updateQuantity(true);
+      });
+      return button;
+    }
+    const decrease = stepButton('Decrease');
+    const increase = stepButton('Increase');
+    function syncStepButtons() {
+      decrease.setAttribute('aria-disabled', String(input.readOnly || input.valueAsNumber <= Number(input.min)));
+      increase.setAttribute('aria-disabled', String(input.readOnly || input.valueAsNumber >= Number(input.max)));
+    }
+    syncStepButtons();
+    stepper.append(decrease, input, increase);
+    field.append(label, stepper);
     const remove = element('button', 'text-button');
     remove.type = 'button';
     remove.textContent = 'Remove';
@@ -285,11 +311,12 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
     // Keep other writes out of the way until Shopify confirms this edit.
     function pending(active: boolean) {
       if (active) checkoutWasDisabled ??= checkout?.disabled ?? true;
-      if (checkout && checkoutWasDisabled !== undefined) checkout.disabled = active || checkoutWasDisabled;
+      if (checkout && checkoutWasDisabled !== undefined) checkout.disabled = active || editingSavedWindow || checkoutWasDisabled;
       if (!active) checkoutWasDisabled = undefined;
       linesRoot?.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button').forEach(control => {
-        if (control !== input) control.disabled = active;
+        if (!stepper.contains(control)) control.disabled = active;
       });
+      syncStepButtons();
       if (zipInput) zipInput.disabled = active;
       if (slotSelect) slotSelect.disabled = active;
       if (changeDelivery) changeDelivery.disabled = active;
@@ -305,18 +332,18 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
 
     async function editLine(action: 'update' | 'remove') {
       if (input.readOnly) return;
-      pending(true);
       input.readOnly = true;
+      pending(true);
       lineStatus.textContent = action === 'remove' ? 'Removing…' : 'Updating totals…';
       try {
         const cart = await cartRequest({
           action, cartId: currentCart?.id, lineId: line.id,
           quantity: action === 'update' ? input.valueAsNumber : undefined,
         });
-        const restoreFocus = document.activeElement === input && input.valueAsNumber > 0;
+        const focusId = stepper.querySelector(':focus')?.id;
         pending(false);
         renderCart(cart, 'line');
-        if (restoreFocus) linesRoot?.querySelectorAll('input')[index]?.focus({ preventScroll: true });
+        if (focusId && input.valueAsNumber > 0) document.getElementById(focusId)?.focus({ preventScroll: true });
       } catch (error) {
         input.value = String(line.quantity);
         input.readOnly = false;
@@ -326,7 +353,7 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
       }
     }
 
-    function updateQuantity(event: Event) {
+    function updateQuantity(committed: boolean) {
       if (input.readOnly) return;
       window.clearTimeout(timer);
       const quantity = input.valueAsNumber;
@@ -334,28 +361,26 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
       lineStatus.textContent = '';
       preview(quantity);
       if (!valid || quantity === line.quantity) {
-        pending(!valid && event.type === 'input');
-        if (!valid && event.type === 'change') {
+        if (!valid && committed) {
           input.value = String(line.quantity);
           lineStatus.textContent = 'Enter a whole number from 0 to 50.';
         }
+        pending(!valid && !committed);
         return;
       }
       pending(true);
-      // Allow multi-digit typing and repeated spinner clicks. Only a committed
-      // zero removes the item, never an empty field while replacing a number.
-      if (event.type === 'change' && (quantity === 0 || document.activeElement !== input)) {
-        void editLine('update');
-      } else if (quantity > 0) {
+      // Share one timer across typing, blur and repeated taps. A blur can fire
+      // just before the arrow click. Only a committed zero removes an item.
+      if (quantity > 0 || committed) {
         timer = window.setTimeout(() => void editLine('update'), 550);
       }
     }
-    input.addEventListener('input', updateQuantity);
-    input.addEventListener('change', updateQuantity);
+    input.addEventListener('input', () => updateQuantity(false));
+    input.addEventListener('change', () => updateQuantity(true));
     remove.addEventListener('click', () => {
       void editLine('remove');
     });
-    controls.append(label, remove);
+    controls.append(field, remove);
     content.append(controls, lineStatus);
     row.append(content);
     return row;
