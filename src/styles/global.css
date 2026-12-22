@@ -1877,17 +1877,20 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   font-size: 0.9rem;
 }
 
-.cart-page__heading {
-  margin-bottom: 2.5rem;
+.cart-page {
+  --cart-heading-gap: clamp(1.75rem, 4vw, 2.5rem);
+  padding-top: var(--cart-heading-gap);
 }
 
-.cart-page__heading h1 {
+.cart-page__heading {
+  margin: 0 0 var(--cart-heading-gap);
   color: var(--burgundy);
+  text-align: center;
 }
 
 .cart-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1.5rem, 5vw, 4.5rem);
   align-items: start;
 }
