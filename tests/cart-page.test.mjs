@@ -1,6 +1,81 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cartPageState, quantityPreview } from '../src/lib/cart-page.ts';
+import { createDeliveryZipCheck, deliveryZip, initialDeliveryZip, rememberMenuZip } from '../src/lib/delivery-zip.ts';
+
+test('ZIP feedback waits for five digits and ignores stale responses after edits', async () => {
+  const message = { textContent: '' };
+  const call = { hidden: true };
+  const output = { querySelector: selector => selector === '[data-result]' ? message : call };
+  const requests = [];
+  const checker = createDeliveryZipCheck(output, 'cart', (url, { signal }) => new Promise(resolve => {
+    requests.push({ url, signal, reply: data => resolve(Response.json(data)) });
+  }));
+  for (const zip of ['', '2', '22', '222', '2220']) await checker.check(zip);
+  assert.equal(requests.length, 0);
+  assert.equal(message.textContent, '');
+
+  const first = checker.check('55555');
+  assert.equal(requests.length, 1);
+  const second = checker.check('22205');
+  assert.equal(requests[0].signal.aborted, true);
+  requests[1].reply({ eligible: true, hasTimes: true });
+  assert.equal(await second, 'available');
+  requests[0].reply({ eligible: false, hasTimes: false });
+  assert.equal(await first, undefined);
+  assert.equal(message.textContent, 'Yes, we deliver to 22205!');
+  assert.equal(call.hidden, true);
+
+  const outside = checker.check('55555');
+  requests[2].reply({ eligible: false, hasTimes: false });
+  assert.equal(await outside, 'outside');
+  assert.equal(message.textContent, '55555 is outside our online delivery area.');
+  assert.equal(call.hidden, false);
+  await checker.check('5555');
+  assert.equal(message.textContent, '');
+  assert.equal(call.hidden, true);
+  assert.equal(requests.length, 3);
+});
+
+test('the menu includes the reminder to choose a delivery time in the cart', async () => {
+  const message = { textContent: '' };
+  const call = { hidden: true };
+  const output = { querySelector: selector => selector === '[data-result]' ? message : call };
+  const checker = createDeliveryZipCheck(output, 'menu', async () => Response.json({ eligible: true, hasTimes: true }));
+  await checker.check('22205');
+  assert.equal(message.textContent, 'Yes, we deliver to 22205! Choose your delivery date and time in the cart.');
+  assert.equal(call.hidden, true);
+});
+
+test('a tab remembers the menu ZIP without overriding saved or manually entered delivery details', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
+  });
+  const values = new Map();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  } });
+  assert.equal(initialDeliveryZip(''), '');
+  rememberMenuZip(' 22205-1234 ');
+  assert.equal(initialDeliveryZip(''), '22205-1234');
+  assert.equal(initialDeliveryZip('22201'), '22201');
+  assert.equal(initialDeliveryZip('22201', '22203'), '22203');
+  for (const invalid of ['', '222', '222051', '22205-12', '22205abc']) {
+    rememberMenuZip('22205');
+    assert.equal(initialDeliveryZip(''), '22205');
+    assert.equal(deliveryZip(invalid), '');
+    rememberMenuZip(invalid);
+    assert.equal(initialDeliveryZip(''), '');
+  }
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get() { throw new Error('Blocked'); } });
+  assert.doesNotThrow(() => rememberMenuZip('22205'));
+  assert.equal(initialDeliveryZip(''), '');
+  assert.equal(initialDeliveryZip('', '22201'), '22201');
+});
 
 const usd = amount => ({ amount, currencyCode: 'USD' });
 function fixture() {

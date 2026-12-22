@@ -1,0 +1,26 @@
+---
+import { site } from '../data/site';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<p id={id} role="status" aria-atomic="true">
+  <span data-result></span>
+  <span data-call hidden>{' '}Call <a href={site.phoneHref}>{site.phoneDisplay}</a> to ask about delivery.</span>
+</p>
+
+<style>
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    text-wrap: balance;
+  }
+
+  p:has([data-result]:not(:empty)) {
+    margin-top: 0.875rem;
+  }
+</style>

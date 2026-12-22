@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { site } from '../data/site';
+import DeliveryZipResult from '../components/DeliveryZipResult.astro';
 ---
 
 <BaseLayout
@@ -27,13 +27,13 @@ import { site } from '../data/site';
           <div class="selected-delivery" data-selected-delivery hidden></div>
           <button class="text-button" type="button" data-change-delivery hidden>Change delivery window</button>
           <form class="delivery-form" data-delivery-form hidden>
-            <label>
-              <span>Delivery ZIP code</span>
-              <input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" aria-describedby="delivery-zip-help" required />
-            </label>
-            <p class="form-help" id="delivery-zip-help">
-              ZIP code not accepted? Call {site.name} at <a href={site.phoneHref}>{site.phoneDisplay}</a> to ask about delivery.
-            </p>
+            <div>
+              <label>
+                <span>Delivery ZIP code</span>
+                <input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" aria-describedby="delivery-zip-help" required />
+              </label>
+              <DeliveryZipResult id="delivery-zip-help" />
+            </div>
             <div class="tour-calendar delivery-calendar" data-delivery-calendar hidden>
               <div class="tour-calendar__nav">
                 <button type="button" class="tour-calendar__arrow" data-delivery-previous aria-label="Previous delivery month">←</button>
@@ -73,6 +73,7 @@ import { site } from '../data/site';
   import { servingCount } from '../lib/serving-size';
   import { PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
   import { deliveryCalendarMonth } from '../lib/delivery-calendar';
+  import { createDeliveryZipCheck, initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
   import { cartPageState, quantityPreview, type CartUpdate } from '../lib/cart-page';
   import { CART_ID_KEY, CART_COUNT_KEY, CART_CHECKOUT_KEY, customerCartQuantity, isMissingCartResponse, loadStoredCart, markCartCheckout } from '../lib/cart-session';
 
@@ -83,6 +84,8 @@ import { site } from '../data/site';
   const cartStatus = document.querySelector<HTMLElement>('[data-cart-status]');
   const deliveryForm = document.querySelector<HTMLFormElement>('[data-delivery-form]');
   const zipInput = deliveryForm?.elements.namedItem('zip') as HTMLInputElement | null;
+  const zipChecker = createDeliveryZipCheck(document.getElementById('delivery-zip-help')!, 'cart');
+  let zipResult: ReturnType<typeof zipChecker.check> | undefined;
   const slotField = document.querySelector<HTMLElement>('[data-slot-field]');
   const slotSelect = document.querySelector<HTMLSelectElement>('[data-slot-select]');
   const deliveryStatus = document.querySelector<HTMLElement>('[data-delivery-status]');
@@ -99,6 +102,17 @@ import { site } from '../data/site';
   let calendarMonth = '';
   let selectedDate = '';
   let savingDelivery = false;
+  let editingSavedWindow = false;
+  let saveAttempt = 0;
+
+  function beginDeliveryEdit() {
+    if (editingSavedWindow || !currentCart || !changeDelivery || !cartPageState(currentCart, 'load').hasSavedWindow) return;
+    editingSavedWindow = true;
+    changeDelivery.hidden = false;
+    changeDelivery.textContent = 'Keep saved window';
+    if (checkout) checkout.disabled = true;
+    if (cartStatus) cartStatus.textContent = 'Choose a delivery window or keep your saved window before checkout.';
+  }
 
   function renderDeliveryCalendar() {
     if (!deliveryDays || !deliveryMonth || !calendarMonth) return;
@@ -123,6 +137,7 @@ import { site } from '../data/site';
         button.setAttribute('aria-pressed', String(day.selected));
         button.setAttribute('aria-label', `${day.date} — ${day.available ? 'delivery available' : 'unavailable'}`);
         button.addEventListener('click', () => {
+          beginDeliveryEdit();
           selectedDate = day.date;
           renderDeliveryCalendar();
           renderDeliveryTimes();
@@ -164,7 +179,10 @@ import { site } from '../data/site';
   }
 
   zipInput?.addEventListener('input', () => {
-    if (zipInput.validity.valid && slotSelect?.value) void saveDeliveryWindow();
+    rememberMenuZip('');
+    beginDeliveryEdit();
+    zipResult = zipChecker.check(zipInput.value);
+    if (slotSelect?.value) void saveDeliveryWindow();
   });
 
   const money = (value: { amount: string; currencyCode: string }) =>
@@ -380,8 +398,9 @@ import { site } from '../data/site';
     if (delivery !== 'preserve') renderDelivery(attrs, delivery);
     if (checkout) {
       checkout.textContent = openingCheckout ? 'Opening secure checkout…' : locked ? 'Resume checkout' : 'Continue to secure checkout';
-      checkout.disabled = checkoutDisabled;
+      checkout.disabled = checkoutDisabled || editingSavedWindow;
     }
+    if (editingSavedWindow) return;
     if (cartStatus) cartStatus.textContent = openingCheckout
       ? 'Opening secure checkout…'
       : customerLines.length && needsDelivery && !hasSavedWindow
@@ -394,7 +413,12 @@ import { site } from '../data/site';
   }
 
   function renderDelivery(attrs: Record<string, string>, view: 'hidden' | 'editing' | 'summary' | 'calendar') {
+    editingSavedWindow = false;
+    if (zipInput && (view === 'calendar' || view === 'summary')) {
+      zipInput.value = initialDeliveryZip(zipInput.value, attrs['Delivery ZIP']);
+    }
     if (deliveryForm) deliveryForm.hidden = view === 'hidden' || view === 'summary';
+    if (deliveryForm?.hidden) zipChecker.clear();
     if (changeDelivery) {
       changeDelivery.hidden = view !== 'summary';
       changeDelivery.textContent = 'Change delivery window';
@@ -412,7 +436,6 @@ import { site } from '../data/site';
       const detail = element('p');
       detail.textContent = `${attrs['Delivery date'] || ''} · ${attrs['Delivery window'] || ''} · ZIP ${attrs['Delivery ZIP'] || ''}`;
       selectedDelivery.append(label, detail);
-      if (zipInput && attrs['Delivery ZIP']) zipInput.value = attrs['Delivery ZIP'];
     } else if (selectedDelivery) {
       selectedDelivery.hidden = true;
     }
@@ -443,12 +466,18 @@ import { site } from '../data/site';
 
   changeDelivery?.addEventListener('click', () => {
     if (!deliveryForm) return;
-    deliveryForm.hidden = !deliveryForm.hidden;
-    changeDelivery.textContent = deliveryForm.hidden ? 'Change delivery window' : 'Keep saved window';
-    if (!deliveryForm.hidden) void loadDeliveryCalendar();
+    if (!deliveryForm.hidden) {
+      renderCart(currentCart);
+      return;
+    }
+    deliveryForm.hidden = false;
+    beginDeliveryEdit();
+    void loadDeliveryCalendar();
   });
 
   async function loadDeliveryCalendar() {
+    zipResult = zipChecker.check(zipInput?.value || '');
+    if (slotSelect) slotSelect.value = '';
     if (deliveryStatus) deliveryStatus.textContent = 'Loading available delivery dates…';
     if (slotField) slotField.hidden = true;
     if (deliveryCalendar) deliveryCalendar.hidden = true;
@@ -476,17 +505,31 @@ import { site } from '../data/site';
     void saveDeliveryWindow();
   });
 
-  slotSelect?.addEventListener('change', () => { void saveDeliveryWindow(); });
+  slotSelect?.addEventListener('change', () => {
+    beginDeliveryEdit();
+    void saveDeliveryWindow();
+  });
 
   async function saveDeliveryWindow() {
-    if (savingDelivery || !currentCart?.id || !slotSelect?.value) return;
+    if (savingDelivery || !currentCart?.id || !slotSelect?.value || slotSelect.disabled) return;
     if (!zipInput?.validity.valid) {
       if (deliveryStatus) deliveryStatus.textContent = 'Enter your delivery ZIP code to save this window.';
       return;
     }
+    // Keep line edits from replacing the cart while a selected time awaits the ZIP.
+    // The shopper can still correct the ZIP or pick a different date or time.
+    if (deliveryStatus) deliveryStatus.textContent = '';
+    const attempt = ++saveAttempt;
+    if (linesRoot) linesRoot.inert = true;
+    const check = zipResult;
+    const status = await check;
+    if (attempt !== saveAttempt) return;
+    if (check !== zipResult || deliveryForm?.hidden || !slotSelect.value || status === 'outside' || status === 'no-times') {
+      if (linesRoot) linesRoot.inert = false;
+      return;
+    }
     const checkoutWasDisabled = checkout?.disabled ?? true;
     savingDelivery = true;
-    if (linesRoot) linesRoot.inert = true;
     renderDeliveryCalendar();
     slotSelect.disabled = true;
     if (zipInput) zipInput.disabled = true;
@@ -502,6 +545,7 @@ import { site } from '../data/site';
       });
       renderCart(cart, 'delivery');
       if (!cart) return;
+      if (status === 'error') zipChecker.clear();
       if (deliveryStatus) deliveryStatus.textContent = 'Delivery window added to your order.';
     } catch (error) {
       if (deliveryStatus) deliveryStatus.textContent = error instanceof Error ? error.message : 'Delivery selection failed.';

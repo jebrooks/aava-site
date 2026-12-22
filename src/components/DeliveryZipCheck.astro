@@ -1,0 +1,127 @@
+---
+import { site } from '../data/site';
+import DeliveryZipResult from './DeliveryZipResult.astro';
+---
+
+<section class="delivery-check section--cream" aria-labelledby="delivery-check-title">
+  <div class="container">
+    <form data-delivery-check hidden novalidate>
+      <div class="delivery-check__row">
+        <h2 id="delivery-check-title">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          Do we deliver to you?
+        </h2>
+        <div class="delivery-check__controls">
+          <label for="delivery-check-zip" class="visually-hidden">Delivery ZIP code</label>
+          <input id="delivery-check-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code"
+            placeholder="ZIP code" aria-describedby="delivery-check-result" required />
+          <button type="submit" class="button">Check delivery</button>
+        </div>
+      </div>
+      <DeliveryZipResult id="delivery-check-result" />
+    </form>
+    <noscript>Call <a href={site.phoneHref}>{site.phoneDisplay}</a> to check delivery to your ZIP code.</noscript>
+  </div>
+</section>
+
+<script>
+  import { createDeliveryZipCheck, deliveryZip, initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
+
+  const form = document.querySelector<HTMLFormElement>('[data-delivery-check]');
+  if (form) {
+    const input = form.querySelector('input')!;
+    const button = form.querySelector('button')!;
+    const checker = createDeliveryZipCheck(form.querySelector<HTMLElement>('#delivery-check-result')!, 'menu');
+    input.value = initialDeliveryZip(input.value);
+    form.hidden = false;
+
+    input.addEventListener('input', () => {
+      checker.clear();
+      rememberMenuZip(input.value);
+      button.disabled = false;
+      input.removeAttribute('aria-invalid');
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const zip = deliveryZip(input.value);
+      if (!zip) {
+        checker.clear('Enter a 5-digit ZIP code or ZIP+4.');
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+
+      button.disabled = true;
+      const status = await checker.check(zip);
+      if (!status) return;
+      rememberMenuZip(status === 'outside' ? '' : zip);
+      button.disabled = false;
+    });
+  }
+</script>
+
+<style>
+  .delivery-check {
+    padding-block: clamp(1.25rem, 3vw, 2rem);
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .delivery-check__row,
+  .delivery-check__controls,
+  h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .delivery-check__row {
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+  }
+
+  svg {
+    color: var(--burgundy);
+  }
+
+  .delivery-check__controls {
+    width: min(100%, 22rem);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding-inline: 0.875rem;
+    color: var(--ink);
+    background: white;
+    border: 1px solid rgba(51, 47, 48, 0.28);
+    border-radius: 7px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: wait;
+  }
+
+  @media (max-width: 380px) {
+    button {
+      padding-inline: 0.9rem;
+      font-size: 0.7rem;
+    }
+  }
+</style>

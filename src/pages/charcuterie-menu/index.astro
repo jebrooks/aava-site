@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
+import DeliveryZipCheck from '../../components/DeliveryZipCheck.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import Button from '../../components/Button.astro';
 import { isShopifyConfigured } from '../../lib/shopify/config';
@@ -30,7 +31,9 @@ if (isShopifyConfigured()) {
     description="Choose a board, select your size, and pick a local delivery window."
   />
 
-  <section class="section">
+  <DeliveryZipCheck />
+
+  <section class="section catalog">
     <div class="container">
       {products.length ? (
         <div class="product-grid product-grid--catalog">
@@ -50,3 +53,9 @@ if (isShopifyConfigured()) {
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .catalog {
+    padding-top: clamp(1.75rem, 4vw, 3rem);
+  }
+</style>
