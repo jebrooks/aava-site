@@ -20,6 +20,7 @@ const isActive = (href: string) =>
 )}
 
 <header class="site-header" data-header>
+  <div class="menu-backdrop" data-menu-backdrop aria-hidden="true"></div>
   <div class="header-inner">
     <a class="brand" href="/" aria-label="All ABoard VA home">
       <img src="/images/logo-mark.webp" alt="" width="400" height="241" />
@@ -75,6 +76,13 @@ const isActive = (href: string) =>
     header?.removeAttribute('data-menu-open');
   }
 
+  function dismissMenu() {
+    closeMenu();
+    toggle?.focus({ preventScroll: true });
+  }
+
+  header?.querySelector('[data-menu-backdrop]')?.addEventListener('click', dismissMenu);
+
   toggle?.addEventListener('click', () => {
     const willOpen = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', String(willOpen));
@@ -88,8 +96,7 @@ const isActive = (href: string) =>
     if (!menuIsOpen() || !toggle || !menu) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeMenu();
-      toggle.focus();
+      dismissMenu();
     } else if (event.key === 'Tab') {
       const lastLink = [...menu.querySelectorAll<HTMLAnchorElement>('a[href]')].at(-1);
       if (event.shiftKey && document.activeElement === toggle && lastLink) {
