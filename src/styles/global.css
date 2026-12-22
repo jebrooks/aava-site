@@ -1887,7 +1887,7 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 
 .cart-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1.5rem, 5vw, 4.5rem);
   align-items: start;
 }
