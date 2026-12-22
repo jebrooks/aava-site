@@ -53,7 +53,7 @@ import { site } from '../data/site';
             <p class="form-status" data-delivery-status role="status"></p>
           </form>
 
-          <dl class="cart-totals">
+          <dl class="cart-totals" aria-live="polite" aria-atomic="true">
             <div><dt>Subtotal</dt><dd data-subtotal>—</dd></div>
             <div><dt>Total before delivery/tax</dt><dd data-total>—</dd></div>
           </dl>
@@ -73,6 +73,7 @@ import { site } from '../data/site';
   import { servingCount } from '../lib/serving-size';
   import { PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
   import { deliveryCalendarMonth } from '../lib/delivery-calendar';
+  import { cartPageState, quantityPreview, type CartUpdate } from '../lib/cart-page';
   import { CART_ID_KEY, CART_COUNT_KEY, CART_CHECKOUT_KEY, customerCartQuantity, isMissingCartResponse, loadStoredCart, markCartCheckout } from '../lib/cart-session';
 
   const linesRoot = document.querySelector<HTMLElement>('[data-cart-lines]');
@@ -169,8 +170,6 @@ import { site } from '../data/site';
   const money = (value: { amount: string; currencyCode: string }) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: value.currencyCode })
       .format(Number(value.amount));
-  const isDeliveryLine = (line: CartLine) =>
-    line.merchandise.product.handle.startsWith('delivery-slot-');
 
   function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string) {
     const node = document.createElement(tag);
@@ -190,7 +189,7 @@ import { site } from '../data/site';
     return result.cart as ShopifyCart;
   }
 
-  function renderLine(line: CartLine) {
+  function renderLine(line: CartLine, index: number) {
     const row = element('article', 'cart-line');
     if (line.merchandise.image) {
       const image = element('img');
@@ -255,36 +254,88 @@ import { site } from '../data/site';
     input.max = '50';
     input.value = String(line.quantity);
     input.inputMode = 'numeric';
-    input.addEventListener('change', async () => {
-      try {
-        input.disabled = true;
-        renderCart(await cartRequest({
-          action: 'update', cartId: currentCart?.id, lineId: line.id, quantity: Number(input.value),
-        }));
-      } catch (error) {
-        if (cartStatus) cartStatus.textContent = error instanceof Error ? error.message : 'Update failed.';
-        input.disabled = false;
-      }
-    });
     label.append(input);
     const remove = element('button', 'text-button');
     remove.type = 'button';
     remove.textContent = 'Remove';
     const lineStatus = element('p', 'form-status');
     lineStatus.setAttribute('role', 'status');
-    remove.addEventListener('click', async () => {
-      remove.disabled = true;
-      input.disabled = true;
-      remove.textContent = 'Removing…';
-      lineStatus.textContent = '';
+    let timer: number | undefined;
+    let checkoutWasDisabled: boolean | undefined;
+
+    // Delivery saves and edits to locked checkouts can replace the cart and line IDs.
+    // Keep other writes out of the way until Shopify confirms this edit.
+    function pending(active: boolean) {
+      if (active) checkoutWasDisabled ??= checkout?.disabled ?? true;
+      if (checkout && checkoutWasDisabled !== undefined) checkout.disabled = active || checkoutWasDisabled;
+      if (!active) checkoutWasDisabled = undefined;
+      linesRoot?.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button').forEach(control => {
+        if (control !== input) control.disabled = active;
+      });
+      if (zipInput) zipInput.disabled = active;
+      if (slotSelect) slotSelect.disabled = active;
+      if (changeDelivery) changeDelivery.disabled = active;
+    }
+
+    function preview(quantity: number) {
+      if (!currentCart) return;
+      const amounts = quantityPreview(currentCart, line, quantity);
+      price.textContent = money(amounts.lineTotal);
+      if (subtotal) subtotal.textContent = money(amounts.subtotalAmount);
+      if (total) total.textContent = money(amounts.totalAmount);
+    }
+
+    async function editLine(action: 'update' | 'remove') {
+      if (input.readOnly) return;
+      pending(true);
+      input.readOnly = true;
+      lineStatus.textContent = action === 'remove' ? 'Removing…' : 'Updating totals…';
       try {
-        renderCart(await cartRequest({ action: 'remove', cartId: currentCart?.id, lineId: line.id }));
+        const cart = await cartRequest({
+          action, cartId: currentCart?.id, lineId: line.id,
+          quantity: action === 'update' ? input.valueAsNumber : undefined,
+        });
+        const restoreFocus = document.activeElement === input && input.valueAsNumber > 0;
+        pending(false);
+        renderCart(cart, 'line');
+        if (restoreFocus) linesRoot?.querySelectorAll('input')[index]?.focus({ preventScroll: true });
       } catch (error) {
-        lineStatus.textContent = error instanceof Error ? error.message : 'Remove failed. Please try again.';
-        remove.disabled = false;
-        input.disabled = false;
-        remove.textContent = 'Remove';
+        input.value = String(line.quantity);
+        input.readOnly = false;
+        preview(line.quantity);
+        pending(false);
+        lineStatus.textContent = error instanceof Error ? error.message : 'Update failed. Please try again.';
       }
+    }
+
+    function updateQuantity(event: Event) {
+      if (input.readOnly) return;
+      window.clearTimeout(timer);
+      const quantity = input.valueAsNumber;
+      const valid = Number.isInteger(quantity) && quantity >= 0 && quantity <= 50;
+      lineStatus.textContent = '';
+      preview(quantity);
+      if (!valid || quantity === line.quantity) {
+        pending(!valid && event.type === 'input');
+        if (!valid && event.type === 'change') {
+          input.value = String(line.quantity);
+          lineStatus.textContent = 'Enter a whole number from 0 to 50.';
+        }
+        return;
+      }
+      pending(true);
+      // Allow multi-digit typing and repeated spinner clicks. Only a committed
+      // zero removes the item, never an empty field while replacing a number.
+      if (event.type === 'change' && (quantity === 0 || document.activeElement !== input)) {
+        void editLine('update');
+      } else if (quantity > 0) {
+        timer = window.setTimeout(() => void editLine('update'), 550);
+      }
+    }
+    input.addEventListener('input', updateQuantity);
+    input.addEventListener('change', updateQuantity);
+    remove.addEventListener('click', () => {
+      void editLine('remove');
     });
     controls.append(label, remove);
     content.append(controls, lineStatus);
@@ -292,7 +343,7 @@ import { site } from '../data/site';
     return row;
   }
 
-  function renderCart(value: ShopifyCart | null, { openingCheckout = false, keepDeliveryEditor = false } = {}) {
+  function renderCart(value: ShopifyCart | null, update: CartUpdate = 'load') {
     const cart = value || {
       id: '', checkoutUrl: '', totalQuantity: 0, attributes: [], lines: { nodes: [] },
       cost: {
@@ -307,8 +358,9 @@ import { site } from '../data/site';
     localStorage.setItem(CART_COUNT_KEY, String(quantity));
     window.dispatchEvent(new CustomEvent('aava:cart-updated', { detail: { ...cart, totalQuantity: quantity } }));
     linesRoot?.replaceChildren();
-    const customerLines = cart.lines.nodes.filter((line) => !isDeliveryLine(line));
-    const needsDelivery = customerLines.some((line) => line.merchandise.requiresShipping);
+    const { lines: customerLines, attrs, delivery, needsDelivery, hasSavedWindow, checkoutDisabled } = cartPageState(cart, update);
+    const openingCheckout = update === 'checkout';
+    if (linesRoot) linesRoot.inert = openingCheckout;
     if (!customerLines.length) {
       const empty = element('div', 'empty-cart');
       const heading = element('h2');
@@ -319,42 +371,16 @@ import { site } from '../data/site';
       empty.append(heading, link);
       linesRoot?.append(empty);
     } else {
-      customerLines.forEach((line) => linesRoot?.append(renderLine(line)));
+      customerLines.forEach((line, index) => linesRoot?.append(renderLine(line, index)));
     }
     if (subtotal) subtotal.textContent = money(cart.cost.subtotalAmount);
     if (total) total.textContent = money(cart.cost.totalAmount);
 
-    const attrs = Object.fromEntries(cart.attributes.map((attribute) => [attribute.key, attribute.value]));
     const locked = attrs['Checkout locked'] === 'true';
-    const hasSavedWindow = Boolean(attrs['Delivery ZIP'] && attrs['Delivery slot key'] && attrs['Delivery date'] && attrs['Delivery window']);
-    // Saving a time must not collapse the calendar beneath the customer's viewport.
-    const editingDelivery = keepDeliveryEditor && needsDelivery && hasSavedWindow;
-    if (deliveryForm) deliveryForm.hidden = !needsDelivery || (hasSavedWindow && !editingDelivery);
-    if (changeDelivery) {
-      changeDelivery.hidden = !needsDelivery || !hasSavedWindow || editingDelivery;
-      changeDelivery.textContent = 'Change delivery window';
-    }
-    if (!editingDelivery) {
-      if (slotField) slotField.hidden = true;
-      if (deliveryCalendar) deliveryCalendar.hidden = true;
-      if (deliveryStatus) deliveryStatus.textContent = '';
-    }
-    if (hasSavedWindow && selectedDelivery && needsDelivery && !editingDelivery) {
-      selectedDelivery.hidden = false;
-      selectedDelivery.replaceChildren();
-      const label = element('strong');
-      label.textContent = 'Selected delivery window';
-      const detail = element('p');
-      detail.textContent = `${attrs['Delivery date'] || ''} · ${attrs['Delivery window'] || ''} · ZIP ${attrs['Delivery ZIP'] || ''}`;
-      selectedDelivery.append(label, detail);
-      if (zipInput && attrs['Delivery ZIP']) zipInput.value = attrs['Delivery ZIP'];
-    } else if (selectedDelivery) {
-      selectedDelivery.hidden = true;
-    }
+    if (delivery !== 'preserve') renderDelivery(attrs, delivery);
     if (checkout) {
       checkout.textContent = openingCheckout ? 'Opening secure checkout…' : locked ? 'Resume checkout' : 'Continue to secure checkout';
-      checkout.disabled = openingCheckout || !customerLines.length ||
-        (needsDelivery && !hasSavedWindow);
+      checkout.disabled = checkoutDisabled;
     }
     if (cartStatus) cartStatus.textContent = openingCheckout
       ? 'Opening secure checkout…'
@@ -367,11 +393,37 @@ import { site } from '../data/site';
           : '';
   }
 
+  function renderDelivery(attrs: Record<string, string>, view: 'hidden' | 'editing' | 'summary' | 'calendar') {
+    if (deliveryForm) deliveryForm.hidden = view === 'hidden' || view === 'summary';
+    if (changeDelivery) {
+      changeDelivery.hidden = view !== 'summary';
+      changeDelivery.textContent = 'Change delivery window';
+    }
+    if (view !== 'editing') {
+      if (slotField) slotField.hidden = true;
+      if (deliveryCalendar) deliveryCalendar.hidden = true;
+      if (deliveryStatus) deliveryStatus.textContent = '';
+    }
+    if (view === 'summary' && selectedDelivery) {
+      selectedDelivery.hidden = false;
+      selectedDelivery.replaceChildren();
+      const label = element('strong');
+      label.textContent = 'Selected delivery window';
+      const detail = element('p');
+      detail.textContent = `${attrs['Delivery date'] || ''} · ${attrs['Delivery window'] || ''} · ZIP ${attrs['Delivery ZIP'] || ''}`;
+      selectedDelivery.append(label, detail);
+      if (zipInput && attrs['Delivery ZIP']) zipInput.value = attrs['Delivery ZIP'];
+    } else if (selectedDelivery) {
+      selectedDelivery.hidden = true;
+    }
+  }
+
   async function loadCart() {
     try {
       renderCart(await loadStoredCart(localStorage));
     } catch (error) {
       currentCart = null;
+      if (linesRoot) linesRoot.inert = false;
       for (const section of [deliveryForm, selectedDelivery, changeDelivery, deliveryCalendar, slotField]) {
         if (section) section.hidden = true;
       }
@@ -434,6 +486,7 @@ import { site } from '../data/site';
     }
     const checkoutWasDisabled = checkout?.disabled ?? true;
     savingDelivery = true;
+    if (linesRoot) linesRoot.inert = true;
     renderDeliveryCalendar();
     slotSelect.disabled = true;
     if (zipInput) zipInput.disabled = true;
@@ -447,7 +500,7 @@ import { site } from '../data/site';
         zip: zipInput?.value,
         slotKey: slotSelect.value,
       });
-      renderCart(cart, { keepDeliveryEditor: true });
+      renderCart(cart, 'delivery');
       if (!cart) return;
       if (deliveryStatus) deliveryStatus.textContent = 'Delivery window added to your order.';
     } catch (error) {
@@ -456,6 +509,7 @@ import { site } from '../data/site';
       if (checkout) checkout.disabled = checkoutWasDisabled;
     } finally {
       savingDelivery = false;
+      if (linesRoot) linesRoot.inert = false;
       renderDeliveryCalendar();
       slotSelect.disabled = false;
       if (zipInput) zipInput.disabled = false;
@@ -465,6 +519,7 @@ import { site } from '../data/site';
 
   checkout?.addEventListener('click', () => {
     if (!currentCart?.id) return;
+    if (linesRoot) linesRoot.inert = true;
     checkout.disabled = true;
     if (cartStatus) cartStatus.textContent = 'Validating your cart…';
     fetch('/api/cart', {
@@ -479,11 +534,12 @@ import { site } from '../data/site';
           return;
         }
         if (!response.ok) throw new Error(result.error || 'Checkout is not ready.');
-        renderCart(result.cart, { openingCheckout: true });
+        renderCart(result.cart, 'checkout');
         markCartCheckout(localStorage, result.cart.id);
         window.location.assign(result.checkoutUrl);
       })
       .catch((error) => {
+        if (linesRoot) linesRoot.inert = false;
         if (cartStatus) cartStatus.textContent = error instanceof Error ? error.message : 'Checkout is not ready.';
         checkout.disabled = false;
       });
