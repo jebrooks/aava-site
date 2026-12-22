@@ -176,20 +176,26 @@ after live sales without a fresh reconciliation.
 
 ### GitHub catalog parity gate
 
-The `Catalog parity` GitHub Actions workflow builds each pull request, queries every Storefront-visible
-product in the configured Shopify collection, renders `/charcuterie-menu`, and compares the exact
-product handles. Configure these repository values under **Settings → Secrets and variables →
-Actions**:
+The **PR checks** workflow runs **Tests and build** on every PR targeting `main`. For
+[changes to catalog content or display](docs/deployments.md#when-to-run-catalog-tests), add
+`catalog test required` to run **Catalog parity** too. Manual runs and merge groups run both jobs.
+
+**Catalog parity** tests signature tags and product images, compares the Storefront-visible
+handles in the configured Shopify collection with those rendered on `/charcuterie-menu`, and
+crawls internal links. Only the comparison and crawl step uses the following repository values
+from **Settings → Secrets and variables → Actions**.
 
 - Secret: `SHOPIFY_STOREFRONT_ACCESS_TOKEN`
 - Variables: `PUBLIC_SHOPIFY_STORE_DOMAIN`, `SHOPIFY_API_VERSION`, and
   `SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE`
 
-Run the same check locally with `npm run check:catalog`.
+Run the catalog tests locally with `npm run test:catalog` and `npm run check:catalog`.
 
-After the workflow has completed once, create an active ruleset under **Settings → Rules →
-Rulesets** targeting the default branch. Require a pull request and the `Catalog parity` status
-check before merging. Vercel production deployments should continue to track only `main`.
+When configuring a default branch ruleset under **Settings → Rules → Rulesets**, include
+**Tests and build** and **Catalog parity**. Review the label before merging so a catalog
+change cannot be mistaken for an intentional skip. Vercel production deployments track `main`.
+
+### Cutover verification
 
 1. Run `npm run build`, deploy a Vercel preview, and use Shopify test mode.
 2. Reconcile product/variant/image/SKU/price/inventory counts against the approved export.

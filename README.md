@@ -10,7 +10,8 @@ payments, gift cards, draft-order invoices, and orders. The production runtime t
   scheduled synchronization, runtime services, and GitHub/Vercel deployments.
 - [Content management](docs/content-management.md): where to edit content, Shopify metaobjects,
   when edits take effect, and how to verify them.
-- [Deployments and preview review](docs/deployments.md): PR previews, production releases,
+- [Deployments and preview review](docs/deployments.md) covers PR previews, the
+  [catalog test label](docs/deployments.md#when-to-run-catalog-tests), production releases,
   environment variables for **both Preview and Production**, troubleshooting, and rollback.
 - [SHOPIFY.md](SHOPIFY.md): provisioning, integrations, imports, and catalog parity configuration.
 - [Shopify order notifications](docs/shopify-notifications.md): saved delivery/tour details,
@@ -346,8 +347,9 @@ and `www.allaboardva.com` (plus the primary Vercel alias) into relative links wh
 metafields and asset download scripts retain their source URLs as provenance, not navigation.
 
 `npm run check:links -- http://127.0.0.1:4330` crawls a running site and fails for broken
-internal pages/fragments or absolute links back to the old host. Catalog parity CI also runs
-this crawl while its temporary server is active. `npm run test:links` covers link normalization.
+internal pages/fragments or absolute links back to the old host. All PRs run `npm run test:links`
+for link normalization. PRs labeled `catalog test required` also run the full crawl as part of
+`npm run check:catalog`.
 
 
 ## Shared blackout dates for deliveries and tours

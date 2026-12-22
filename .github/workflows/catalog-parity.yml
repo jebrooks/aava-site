@@ -1,9 +1,10 @@
-name: Catalog parity
+name: PR checks
 
 on:
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   merge_group:
   workflow_dispatch:
 
@@ -11,22 +12,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: catalog-parity-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  catalog-parity:
-    name: Catalog parity
+  tests-and-build:
+    name: Tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      PUBLIC_SHOPIFY_STORE_DOMAIN: ${{ vars.PUBLIC_SHOPIFY_STORE_DOMAIN }}
-      SHOPIFY_API_VERSION: ${{ vars.SHOPIFY_API_VERSION }}
-      SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE: ${{ vars.SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE }}
-      SHOPIFY_STOREFRONT_ACCESS_TOKEN: ${{ secrets.SHOPIFY_STOREFRONT_ACCESS_TOKEN }}
 
     steps:
-      - name: Check out the pull request
+      - name: Check out the code
         uses: actions/checkout@v7
 
       - name: Set up Node.js
@@ -59,10 +55,36 @@ jobs:
       - name: Test relative links
         run: npm run test:links
 
-      - name: Test signature tag selection
-        run: npm run test:catalog
       - name: Build the site
         run: npm run build
 
+  catalog-parity:
+    name: Catalog parity
+    # Manual runs and merge groups keep full coverage. PRs use their current labels.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'catalog test required')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test signature tag selection and product images
+        run: npm run test:catalog
+
       - name: Compare catalog and crawl internal site links
+        env:
+          PUBLIC_SHOPIFY_STORE_DOMAIN: ${{ vars.PUBLIC_SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_API_VERSION: ${{ vars.SHOPIFY_API_VERSION }}
+          SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE: ${{ vars.SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE }}
+          SHOPIFY_STOREFRONT_ACCESS_TOKEN: ${{ secrets.SHOPIFY_STOREFRONT_ACCESS_TOKEN }}
         run: npm run check:catalog

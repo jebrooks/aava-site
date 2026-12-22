@@ -50,11 +50,11 @@
 <rect x="552" y="465" width="6" height="210" rx="3" fill="#275E96" stroke="#275E96"/>
 <rect x="574" y="485" width="46" height="46" rx="12" fill="#EBF2FA" stroke="#EBF2FA"/>
 <g transform="translate(581,492)" stroke="#275E96" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="13"/><path d="m9 16 5 5 10-11"/></g>
-<text x="634" y="515" font-family="Arial, Helvetica, sans-serif" font-size="20.545454545454547" font-weight="700" fill="#275E96" text-anchor="start">Catalog parity check</text>
-<text x="576" y="561" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">GitHub Actions workflow</text>
-<text x="576" y="590" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Tests + production build</text>
-<text x="576" y="619" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Shopify catalog comparison</text>
-<text x="576" y="648" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Internal-link crawl</text>
+<text x="634" y="515" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#275E96" text-anchor="start">PR checks</text>
+<text x="576" y="561" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">All PRs run tests and build.</text>
+<text x="576" y="590" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">“catalog test required” adds</text>
+<text x="576" y="619" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">catalog tests, Shopify</text>
+<text x="576" y="648" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">comparison and link crawl.</text>
 <rect x="1052" y="465" width="336" height="210" rx="18" fill="#FFFFFF" stroke="#D9DFE7"/>
 <rect x="1052" y="465" width="6" height="210" rx="3" fill="#5B45A0" stroke="#5B45A0"/>
 <rect x="1074" y="485" width="46" height="46" rx="12" fill="#F1EDFA" stroke="#F1EDFA"/>
@@ -75,8 +75,8 @@
 <rect x="574" y="810" width="46" height="46" rx="12" fill="#EBF2FA" stroke="#EBF2FA"/>
 <g transform="translate(581,817)" stroke="#275E96" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5" r="3"/><circle cx="24" cy="8" r="3"/><circle cx="8" cy="27" r="3"/><path d="M8 8v16M24 11v3c0 5-16 3-16 9"/></g>
 <text x="634" y="840" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#275E96" text-anchor="start">Review + merge</text>
-<text x="576" y="886" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Both checks pass; approve PR</text>
-<text x="576" y="915" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Merge into main</text>
+<text x="576" y="886" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Verify all applicable checks</text>
+<text x="576" y="915" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Approve and merge into main</text>
 <rect x="1052" y="790" width="336" height="150" rx="18" fill="#FFFFFF" stroke="#D9DFE7"/>
 <rect x="1052" y="790" width="6" height="150" rx="3" fill="#5B45A0" stroke="#5B45A0"/>
 <rect x="1074" y="810" width="46" height="46" rx="12" fill="#F1EDFA" stroke="#F1EDFA"/>

@@ -7,14 +7,16 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
 
 1. Create a branch, make the change, and run relevant local checks. `npm run build` runs Astro
    checks and produces the Vercel build output.
-2. Push the branch and open a PR against `main`. Vercel's GitHub integration builds Preview
-   deployments for branch pushes and updates its PR comment as deployments become ready.
-3. Wait for the **Vercel** status and the separate **Catalog parity** GitHub Actions check.
-   The deployment can be ready even when the Actions check fails; inspect both.
+2. [Assess catalog impact](#when-to-run-catalog-tests), push the branch and open a PR against
+   `main`. Include `--label "catalog test required"` in `gh pr create` for catalog changes.
+   Vercel builds branch pushes and updates its PR comment when the preview is ready.
+3. Wait for **Vercel** and **Tests and build** to pass on the latest commit. For catalog changes,
+   also require **Catalog parity** to pass. Confirm the latest run reflects the current label.
 4. In the PR conversation, find the **vercel** bot comment and click **Preview** in the Actions
    column. **Ready** opens deployment details, where build status and logs can be inspected.
 5. Verify the deployment commit matches the current PR head before testing. Add the preview URL,
-   affected routes, and validation results to the PR handoff.
+   affected routes, and validation results to the PR handoff. Include whether catalog tests
+   passed or why they were skipped.
 6. Provide matching local review links from `http://127.0.0.1:4330`, with the development server
    running from this worktree on the PR branch. Leave that server running for the owner's review.
    Local review is a second option alongside the Vercel preview, not a replacement for its check.
@@ -32,6 +34,39 @@ There is a preview per branch/deployment, rather than one fixed hostname for eve
 unmerged work. Internal navigation stays on the host being visited. Canonicals, sitemap URLs, and
 social metadata deliberately use `https://www.allaboardva.com`, the intended canonical domain;
 that configuration alone does not establish that DNS cutover is complete.
+
+## When to run catalog tests
+
+Review the whole PR when opening it and whenever its scope changes. Use the effect on what
+customers see to decide whether to apply **`catalog test required`**. File paths alone can
+miss changes to shared styles or data.
+
+| Change | Catalog label |
+| --- | --- |
+| Product listings, cards, detail pages, images, prices, serving counts, options or availability | Add |
+| Shopify queries, collection membership, tags, gift-card discovery or sync logic that changes catalog content | Add |
+| Shared CSS or components that change how products appear | Add |
+| Documentation, site navigation, unrelated forms or cart controls with no catalog impact | Leave off |
+
+For a mixed PR, add the label if any part affects the catalog. If the impact is unclear, check
+the affected pages and keep the label when a catalog effect is plausible. For an existing PR,
+use the GitHub labels menu or these commands, replacing `NUMBER` with the PR number.
+
+```sh
+gh pr edit NUMBER --add-label "catalog test required"
+gh pr edit NUMBER --remove-label "catalog test required"
+```
+
+Remove the label only when the PR no longer affects the catalog. Adding or removing a label
+starts a new run without a push. New commits and reopened PRs also use the current labels.
+Wait for the latest run, including after a label change on the same commit.
+
+**Tests and build** runs the general test suites, including link normalization, and the
+production build on every PR to `main`. **Catalog parity** runs `npm run test:catalog` and
+`npm run check:catalog` on labeled PRs. These cover signature tags, product images, Shopify
+product membership and the full internal-link crawl. Check layout and content visually on
+desktop and mobile too. The comparison checks product handles and cannot detect layout issues.
+Manual runs and merge groups run both jobs.
 
 ## Local PR review
 
@@ -146,14 +181,13 @@ for any future service-area change. See [tax maintenance](virginia-tax-maintenan
 | Mechanism | Responsibility |
 | --- | --- |
 | Vercel GitHub integration | Build and host previews; deploy the production branch |
-| `.github/workflows/catalog-parity.yml` | Tests, production build, Shopify catalog comparison, and internal-link crawl for PRs targeting `main`, merge groups, and manual runs |
+| [PR checks](../.github/workflows/catalog-parity.yml) | Tests and build on all PRs targeting `main`. [Catalog tests](#when-to-run-catalog-tests) on labeled PRs. Both jobs for manual runs and merge groups. |
 | `vercel.json` | Redirects and production cron schedules |
 | `astro.config.mjs` | Server-rendered Astro with the Vercel adapter and fixed local development address |
 
-The Actions workflow does not publish the preview. It needs its own GitHub Actions secrets and
-variables as described in [SHOPIFY.md](../SHOPIFY.md#github-catalog-parity-gate); Vercel variables
-do not supply those automatically. Treat **Catalog parity** as a merge prerequisite. Branch
-rulesets enforce required checks in GitHub settings; the workflow file alone does not enforce them.
+The live catalog comparison uses separate GitHub Actions credentials described in
+[SHOPIFY.md](../SHOPIFY.md#github-catalog-parity-gate). Vercel handles deployment.
+GitHub branch rulesets control enforcement of required checks separately from the workflow.
 
 Review navigation, changed layouts at desktop/mobile widths, images, and relevant forms or booking
 flows. `/tour-booking-preview` is an isolated review page within a deployment, not the deployment
@@ -205,8 +239,10 @@ and Vercel logs for failures, incomplete backfills, or lock contention. See the
 - **No preview:** inspect the Vercel check, Git integration, deployment authorization, and build logs.
 - **Preview missing content or forms failing:** compare Preview variable coverage with Production,
   redeploy after correcting scope, then verify the upstream service and publication configuration.
-- **Catalog parity fails:** inspect the Actions log and its separately configured Shopify credentials;
-  confirm product publication/collection membership and the reported broken links.
+- **Unexpected catalog skip.** Check the exact PR label and inspect the run triggered by the most
+  recent label or commit change. Add the label if it is missing.
+- **Catalog parity failure.** Inspect the Actions log and its Shopify credentials, product
+  publication, collection membership and reported broken links. Keep the label while fixing it.
 - **Availability differs from schedule:** check the authoritative metaobjects, shared blackouts,
   and latest production tour sync result before attempting a reconciliation.
 - **Regression after release:** restore a known-good production deployment using Vercel's rollback
