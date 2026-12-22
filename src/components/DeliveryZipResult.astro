@@ -16,11 +16,11 @@ const { id } = Astro.props;
 <style>
   p {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--delivery-result-size, 0.9rem);
     text-wrap: balance;
   }
 
   p:has([data-result]:not(:empty)) {
-    margin-top: 0.875rem;
+    margin-top: var(--delivery-result-gap, 0.875rem);
   }
 </style>
