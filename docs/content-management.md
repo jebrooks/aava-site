@@ -203,6 +203,8 @@ the customer's viewport. Customers can choose another date/time directly; reopen
 shows the saved summary with a **Change delivery window** button.
 When editing saved delivery details, customers can choose **Keep saved window** to restore
 the previous ZIP and time. Checkout waits for a saved selection.
+Customers can type a quantity or use the down and up arrows on either side of the number.
+The cart groups rapid edits into one update. Confirming zero removes the item.
 Changing a quantity keeps the open calendar, selected date, time and ZIP in place while
 Shopify confirms the updated line price, subtotal and total. A saved summary stays closed
 until the customer chooses to change it. Removing the last physical item hides delivery.
