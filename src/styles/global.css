@@ -370,8 +370,12 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   stroke-width: 1.6;
 }
 
+.menu-backdrop,
 .menu-toggle {
   display: none;
+}
+
+.menu-toggle {
   width: 48px;
   height: 48px;
   padding: 0;
@@ -1380,12 +1384,14 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     display: flex;
   }
 
-  .site-header[data-menu-open]::before {
-    position: fixed;
+  .site-header[data-menu-open] .menu-backdrop {
+    position: absolute;
     z-index: 0;
-    inset: 0;
-    content: '';
+    inset: 0 0 auto;
+    display: block;
+    height: 100dvh;
     background: rgba(20, 14, 15, 0.32);
+    cursor: pointer;
   }
 
   .primary-nav ul a {
