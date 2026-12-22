@@ -48,18 +48,28 @@ miss changes to shared styles or data.
 | Shared CSS or components that change how products appear | Add |
 | Documentation, site navigation, unrelated forms or cart controls with no catalog impact | Leave off |
 
-For a mixed PR, add the label if any part affects the catalog. If the impact is unclear, check
-the affected pages and keep the label when a catalog effect is plausible. For an existing PR,
-use the GitHub labels menu or these commands, replacing `NUMBER` with the PR number.
+For a mixed PR, add the label if any part affects the catalog. If the impact is unclear, review
+the affected pages and keep the label when a catalog effect is plausible. Confirm the label
+appears on GitHub after creating the PR. If it is missing or the scope changes, use the PR's
+Labels menu or the commands below. These work with older GitHub CLI versions where
+`gh pr edit` fails on Projects (classic). Replace `NUMBER` with the PR number.
+
+Add the label without replacing other labels.
 
 ```sh
-gh pr edit NUMBER --add-label "catalog test required"
-gh pr edit NUMBER --remove-label "catalog test required"
+printf '%s' '{"labels":["catalog test required"]}' | \
+  gh api --method POST repos/jebrooks/aava-site/issues/NUMBER/labels --input -
 ```
 
-Remove the label only when the PR no longer affects the catalog. Adding or removing a label
-starts a new run without a push. New commits and reopened PRs also use the current labels.
-Wait for the latest run, including after a label change on the same commit.
+Remove the label only when the PR no longer affects the catalog.
+
+```sh
+gh api --method DELETE 'repos/jebrooks/aava-site/issues/NUMBER/labels/catalog%20test%20required'
+```
+
+Adding or removing a label starts a new run without a push. New commits and reopened PRs
+also use the current labels. Wait for the latest run, including after a label change on the
+same commit.
 
 **Tests and build** runs the general test suites, including link normalization, and the
 production build on every PR to `main`. **Catalog parity** runs `npm run test:catalog` and
