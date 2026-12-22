@@ -363,6 +363,7 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 
 .cart-link svg {
   width: 23px;
+  flex-shrink: 0;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -1330,6 +1331,16 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     grid-template-columns: 1fr 1fr;
   }
 
+}
+
+@media (859px < width < 920px) {
+  .primary-nav {
+    gap: 1.5rem;
+  }
+
+  .primary-nav ul {
+    gap: 0.875rem;
+  }
 }
 
 @media (max-width: 859px) {
