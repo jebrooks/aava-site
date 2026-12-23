@@ -51,10 +51,10 @@
 <rect x="574" y="485" width="46" height="46" rx="12" fill="#EBF2FA" stroke="#EBF2FA"/>
 <g transform="translate(581,492)" stroke="#275E96" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="13"/><path d="m9 16 5 5 10-11"/></g>
 <text x="634" y="515" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#275E96" text-anchor="start">PR checks</text>
-<text x="576" y="561" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">All PRs run tests and build.</text>
-<text x="576" y="590" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">“catalog test required” adds</text>
-<text x="576" y="619" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">catalog tests, Shopify</text>
-<text x="576" y="648" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">comparison and link crawl.</text>
+<text x="576" y="561" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#292B36" text-anchor="start">All PRs run tests and build.</text>
+<text x="576" y="590" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#292B36" text-anchor="start">“catalog test required” runs</text>
+<text x="576" y="619" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#292B36" text-anchor="start">catalog checks.</text>
+<text x="576" y="648" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#292B36" text-anchor="start">“check links” crawls the site.</text>
 <rect x="1052" y="465" width="336" height="210" rx="18" fill="#FFFFFF" stroke="#D9DFE7"/>
 <rect x="1052" y="465" width="6" height="210" rx="3" fill="#5B45A0" stroke="#5B45A0"/>
 <rect x="1074" y="485" width="46" height="46" rx="12" fill="#F1EDFA" stroke="#F1EDFA"/>
@@ -85,8 +85,8 @@
 <text x="1076" y="886" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Build the merged main commit</text>
 <text x="1076" y="915" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#292B36" text-anchor="start">Publish the production site</text>
 <path d="M717,675 L717,790" fill="none" stroke="#697488" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="650.0" y="714" width="134.0" height="28" rx="6" fill="#F6F7FA" stroke="#F6F7FA"/>
-<text x="717" y="734" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="600" fill="#596375" text-anchor="middle">check passes</text>
+<rect x="654.75" y="714" width="124.5" height="28" rx="6" fill="#F6F7FA" stroke="#F6F7FA"/>
+<text x="717" y="734" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="600" fill="#596375" text-anchor="middle">checks pass</text>
 <path d="M1220,675 L1220,735 L858,735 L858,790" fill="none" stroke="#697488" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M882,865 L1052,865" fill="none" stroke="#697488" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="885.75" y="827" width="162.5" height="28" rx="6" fill="#F6F7FA" stroke="#F6F7FA"/>

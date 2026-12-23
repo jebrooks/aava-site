@@ -81,10 +81,90 @@ jobs:
       - name: Test signature tag selection and product images
         run: npm run test:catalog
 
-      - name: Compare catalog and crawl internal site links
-        env:
+      - name: Compare Shopify and rendered products
+        env: &storefront
           PUBLIC_SHOPIFY_STORE_DOMAIN: ${{ vars.PUBLIC_SHOPIFY_STORE_DOMAIN }}
           SHOPIFY_API_VERSION: ${{ vars.SHOPIFY_API_VERSION }}
           SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE: ${{ vars.SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE }}
           SHOPIFY_STOREFRONT_ACCESS_TOKEN: ${{ secrets.SHOPIFY_STOREFRONT_ACCESS_TOKEN }}
         run: npm run check:catalog
+
+  link-label:
+    name: Detect link changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(github.event.pull_request.labels.*.name, 'check links') &&
+      !(github.event.action == 'unlabeled' && github.event.label.name == 'check links')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      added: ${{ steps.label.outputs.added }}
+    steps:
+      # Inspect the diff as data. Never run PR scripts or install packages in this job.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Look for added, edited or removed links and destinations
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          range="$BASE...$HEAD_SHA"
+          routes=$(git diff --name-only --no-renames --diff-filter=AD "$range" -- src/pages)
+          markup='href|<a([[:space:]]|>|$)|[[:space:]]id[[:space:]]*=|\]\(|\]\[|^[[:space:]]*\[[^]]+\]:'
+          navigation='https?://|mailto:|tel:|\.redirect\(|location(\.(assign|replace)|[[:space:]]*=)|"destination"'
+          paths="[\"'\`]/[[:alnum:]_\$?#-]"
+          links=$(git diff --name-only --regexp-ignore-case -G"$markup|$navigation|$paths" "$range" -- . ':!package-lock.json')
+          if [[ -n "$routes" || -n "$links" ]]; then
+            echo 'found=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add check links without replacing other labels
+        id: label
+        if: steps.changes.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          echo '{"labels":["check links"]}' | gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --input - --silent
+          echo 'added=true' >> "$GITHUB_OUTPUT"
+
+  internal-links:
+    name: Internal links
+    needs: link-label
+    # A label applied with GITHUB_TOKEN doesn't trigger another run. Use its result immediately.
+    if: >-
+      (
+        github.event_name != 'pull_request' ||
+        contains(github.event.pull_request.labels.*.name, 'check links') ||
+        needs.link-label.outputs.added == 'true'
+      ) && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+
+      - name: Crawl internal links on the PR site
+        env: *storefront
+        shell: bash
+        run: |
+          : "${PUBLIC_SHOPIFY_STORE_DOMAIN:?Missing Shopify store domain}"
+          : "${SHOPIFY_STOREFRONT_ACCESS_TOKEN:?Missing Shopify Storefront token}"
+          setsid npm run dev &
+          server=$!
+          trap 'kill -- "-$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry-connrefused --retry 30 --retry-delay 1 \
+            --max-time 60 --output /dev/null http://127.0.0.1:4330/
+          npm run check:links --silent | tee -a "$GITHUB_STEP_SUMMARY"

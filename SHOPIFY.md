@@ -176,24 +176,29 @@ after live sales without a fresh reconciliation.
 
 ### GitHub catalog parity gate
 
-The **PR checks** workflow runs **Tests and build** on every PR targeting `main`. For
-[changes to catalog content or display](docs/deployments.md#when-to-run-catalog-tests), add
-`catalog test required` to run **Catalog parity** too. Manual runs and merge groups run both jobs.
+The **PR checks** workflow runs **Tests and build** on every PR targeting `main`. Apply
+[each relevant label](docs/deployments.md#pr-check-labels) independently. Manual runs and
+merge groups run all three checks.
 
-**Catalog parity** tests signature tags and product images, compares the Storefront-visible
-handles in the configured Shopify collection with those rendered on `/charcuterie-menu`, and
-crawls internal links. Only the comparison and crawl step uses the following repository values
-from **Settings → Secrets and variables → Actions**.
+- `catalog test required` runs **Catalog parity** for changes to catalog content or display.
+  It tests signature tags and product images and compares the Storefront-visible handles in
+  the configured Shopify collection with those rendered on `/charcuterie-menu`.
+- `check links` runs **Internal links** for any link change. The crawl uses Storefront data
+  to include links on product pages.
+
+Only the catalog comparison and link crawl steps use these repository values from
+**Settings → Secrets and variables → Actions**.
 
 - Secret: `SHOPIFY_STOREFRONT_ACCESS_TOKEN`
 - Variables: `PUBLIC_SHOPIFY_STORE_DOMAIN`, `SHOPIFY_API_VERSION`, and
   `SHOPIFY_CHARCUTERIE_COLLECTION_HANDLE`
 
 Run the catalog tests locally with `npm run test:catalog` and `npm run check:catalog`.
+Run `npm run check:links` separately against the [running local site](docs/deployments.md#local-pr-review).
 
 When configuring a default branch ruleset under **Settings → Rules → Rulesets**, include
-**Tests and build** and **Catalog parity**. Review the label before merging so a catalog
-change cannot be mistaken for an intentional skip. Vercel production deployments track `main`.
+**Tests and build**, **Catalog parity** and **Internal links**. Review both labels before
+merging to confirm any skipped checks are intentional. Vercel production deployments track `main`.
 
 ### Cutover verification
 
