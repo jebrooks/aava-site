@@ -32,12 +32,17 @@ npm install
 npm run dev
 ```
 
-The primary checkout serves `http://127.0.0.1:4330`. For changes, use a dedicated worktree.
-Run `npm run worktree:start -- codex/short-name` from an existing checkout and move into the
-directory it prints. Run `npm run --silent preview:url` there to see the assigned URL and
-`npm run dev` to start its preview when needed. Reuse the branch name for follow-ups.
-After a merge, Codex runs `npm run worktree:finish -- codex/short-name` from another
-checkout to stop the PR's Node server, remove its clean worktree and delete its merged local branch.
+The primary checkout serves `http://127.0.0.1:4330`. For parallel changes, use a separate
+Codex **Worktree** based on `main` for each PR. Run `npm run worktree:start -- codex/short-name`
+there to create a fresh branch. In a local chat without native worktree creation, append
+`--local` from the primary checkout to create an ignored checkout inside `.worktrees/`.
+Use `npm run worktree:resume -- codex/short-name` for an open PR. Switching editors
+requires a [handoff](docs/deployments.md#resuming-an-open-pr) from the owning chat.
+
+In the assigned checkout, use `npm run --silent preview:url` to see its URL and
+`npm run dev` to start the preview when needed. After a merge, Codex runs
+`npm run worktree:finish -- codex/short-name` from another checkout to stop the server
+and clean up the worktree and merged local branch. Use app controls for managed worktrees.
 See [worktrees and local review](docs/deployments.md#worktrees) for setup, cleanup and the
 Codex edit safeguard. Test this workflow with `npm run test:worktrees`.
 

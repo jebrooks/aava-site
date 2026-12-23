@@ -114,32 +114,61 @@ run, including after a label change on the same commit.
 
 ## Worktrees
 
-Use one linked checkout per independent PR. Codex handles setup before editing. A question or
-read-only review can stay in the current checkout. Follow-up work uses the same branch and
-directory, even in a new chat. Check for another active editor on that PR first.
+Give each independent PR one writable worktree and one editing chat. Multiple windows can
+review the same PR. Only the assigned editor should change files, install dependencies, run
+the server or commit. Read-only work needs no setup.
 
-### Starting or resuming a change
+### Starting a new change
 
-1. Inspect `git worktree list --porcelain` and `git status -sb`. For an existing PR, get its
-   head branch from GitHub. For new work, pick an unused name such as `codex/update-footer`.
-2. Run `npm run worktree:start -- codex/update-footer`. Change to the **directory printed**
-   by the command. Check `git status -sb` and `git log -1 --oneline` there before editing.
-3. Run tests, build, commit and push from that directory. Publish a new branch with
-   `git push -u origin HEAD`. Never switch the shared checkout to review another PR.
+1. Check `git worktree list --porcelain`, `git status -sb` and the chat's attached workspaces.
+   Use Node 22 (`nvm use`). Prefer a [Codex Worktree](https://learn.chatgpt.com/docs/environments/git-worktrees)
+   based on `main`. For a new chat, select **Worktree** and **main** under the composer.
+   Codex normally starts with a detached HEAD. Leave the primary checkout and other chats alone.
+2. From that clean, detached worktree, run `npm run worktree:start -- codex/update-footer`.
+   The helper verifies the current `origin/main` and creates a fresh branch in place.
+   A registered checkout, local branch, remote branch or saved remote-tracking ref with that
+   name blocks start. Choose another name for unrelated work.
+3. If native creation is unavailable in the current chat, Codex can run
+   `npm run worktree:start -- codex/update-footer --local` from the primary checkout.
+   This creates `.worktrees/update-footer` inside the workspace. Git must ignore the folder.
+   Astro's watcher and TypeScript exclude the local checkout's own nested worktrees.
+4. Attach the printed directory to the chat using `attach_worktree` when available and
+   verify it is writable within this session. An attachment alone does not change sandbox
+   permissions. Run `git status -sb` and `git log -1 --oneline` there before editing.
+   Work, test and commit in that directory. Publish with `git push -u origin HEAD`.
 
-The helper reuses a linked checkout by branch. When a checkout is missing, it fetches
-`origin` and uses the existing local branch, the remote branch, or a new branch based on
-`origin/main`, in that order. It leaves existing history and edits intact. Compare the branch
-with the PR head on GitHub before continuing someone else's work. The usual location is a
-sibling directory such as `aava-migration-worktrees/update-footer`.
+### Resuming an open PR
 
-For a trusted worktree already created by Codex, run `npm run worktree:setup` inside it.
-If detached, verify the base and create the branch there with `git switch -c codex/update-footer`.
-For an older branch missing these scripts, bring in the worktree changes from `main` before
-starting a preview. Avoid carrying unrelated edits into new work.
+Use the exact head branch from GitHub. Run `npm run worktree:resume -- codex/update-footer`.
+The helper requires an open, same-repository PR into `main` and checks the live remote tip and
+any local tip against the PR commit. If they differ, inspect the history and preserve local
+commits. A closed PR or stale tracking ref cannot recreate a checkout.
 
-Use Node 22 throughout setup and review (`nvm use` with the checked-in `.nvmrc`). Both
-commands reserve a port and run `npm ci` on first setup or after a lockfile, Node ABI or
+- **Same chat.** Resume the assigned worktree. If setup was interrupted before the first push,
+  run `npm run worktree:setup` there. This only refreshes the current editor's checkout.
+- **Another chat.** The current editor stops writing and runs `npm run worktree:handoff`
+  inside its checkout. Give the printed command to the receiving chat. It runs
+  `npm run worktree:resume -- codex/update-footer --handoff CODE`. Issuing another code
+  or accepting the handoff invalidates the previous code. Verify the existing files, branch,
+  commit and port, then attach the same directory to the receiving chat. Leave the preview up.
+  The previous chat can still review but must stop editing.
+- **No checkout.** Resume in a fresh detached Codex worktree at `origin/main` or the matching
+  PR head. If native creation is unavailable, append `--local` from the primary checkout.
+  Resume restores only the verified PR branch.
+- **Older checkout without an editor record.** Confirm the prior editor has stopped and the
+  checkout is the intended one before using `--handoff unclaimed`. This cannot override a
+  recorded editor. If the prior chat is unavailable, preserve the checkout and coordinate
+  recovery with the owner. Never clear another editor's record or guess a code.
+
+Editor records and operation locks live in Git metadata. Codex uses the chat ID. In a shell
+without a session ID, set `export AAVA_WORKTREE_OWNER="shell-$$"` once per terminal.
+These checks prevent accidental overlap. Other editors and arbitrary scripts can bypass them.
+For an interrupted operation, verify that no setup, resume, handoff or cleanup is running
+before removing the specific empty lock directory named in the error.
+
+### Dependencies and local settings
+
+Start and resume reserve a port and run `npm ci` on first setup or after a lockfile, Node ABI or
 processor architecture change. Stop that preview before reinstalling. Setup initializes
 a missing `.env` from the primary checkout when available. Only run
 setup on trusted code. The copy is private to your user, must be ignored by Git in both
@@ -150,8 +179,8 @@ testing. Separate local servers can still share the same live Shopify and email 
 
 Codex reads [AGENTS.md](../AGENTS.md) before starting work. The optional
 [project hook](../.codex/hooks.json) adds a check before patches, common direct shell writes
-and branch switches in the primary checkout. After updating the primary checkout, review
-the definition and [script](../.codex/guard-worktree.mjs) and trust the project and hook
+and branch switches in the primary checkout or another editor’s worktree. After updating the primary checkout, review
+the definition, [guard](../.codex/guard-worktree.mjs) and [editor checks](../scripts/worktree-owner.mjs). Trust the project and hook
 through [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 (`/hooks` in Codex CLI). Review again when the definition changes. Start a fresh session
 to pick up the guidance. Until trusted, the hook is skipped. Arbitrary scripts, dynamic
@@ -211,10 +240,13 @@ files and private files outside generated directories block removal even after t
 stops. An unchanged copy of the primary `.env` is safe to remove. Preserve changes or exports
 before retrying. Never force worktree removal or stop another checkout's server.
 
-The helper only removes its own sibling checkouts. For an app-managed location, verify the
-same PR, commit, files and listener, stop the matching server from that checkout with
-`npm run dev -- stop`, verify exit, then use the app's worktree controls. After a confirmed
-merge, delete the matching local branch only if its tip still equals the PR head.
+The helper removes only its own `.worktrees/` checkout or the matching legacy sibling
+created by an earlier version. For Codex-managed worktrees it stops the verified process
+and reports that app cleanup remains. Use the app's worktree controls for the clean,
+unused checkout. After confirming removal, delete the merged local branch only if its tip
+still matches the PR head. Verify both results before reporting cleanup complete.
+If another editor owns the checkout, obtain a handoff from that window. For an already
+merged or closed PR, use its code with `worktree:finish -- codex/update-footer --handoff CODE`.
 
 ### Local environment coverage
 

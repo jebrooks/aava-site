@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,22 +10,33 @@ test('Codex guard distinguishes the primary checkout from linked PR worktrees', 
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const main = join(temp, 'main');
   const linked = join(temp, 'main linked');
+  const nested = join(main, '.worktrees', 'nested');
   const git = (...args) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', ...args], { cwd: temp });
   git('init', '-q', main);
   git('-C', main, '-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture', '--allow-empty', '--no-gpg-sign');
   git('-C', main, 'worktree', 'add', '-q', '--detach', linked);
+  git('-C', main, 'worktree', 'add', '-q', '--detach', nested);
   for (const dir of [main, linked]) {
     mkdirSync(join(dir, '.codex'));
+    mkdirSync(join(dir, 'scripts'));
     mkdirSync(join(dir, 'src'));
+    copyFileSync(new URL('../scripts/worktree-owner.mjs', import.meta.url), join(dir, 'scripts/worktree-owner.mjs'));
     copyFileSync(new URL('../.codex/guard-worktree.mjs', import.meta.url), join(dir, '.codex/guard-worktree.mjs'));
   }
   symlinkSync(main, join(linked, 'alias'));
+  function claim(dir, thread) {
+    const metadata = git('-C', dir, 'rev-parse', '--absolute-git-dir').toString().trim();
+    writeFileSync(join(metadata, 'aava-editor'), JSON.stringify({ thread }));
+  }
+  claim(linked, 'first');
   const config = JSON.parse(readFileSync(new URL('../.codex/hooks.json', import.meta.url), 'utf8'));
   const [group] = config.hooks.PreToolUse;
   function denied(cwd, tool_name, command, workdir) {
     assert.match(tool_name, new RegExp(group.matcher));
     const input = JSON.stringify({ cwd, tool_name, tool_input: { command, workdir } });
-    const output = execFileSync('sh', ['-c', group.hooks[0].command], { cwd, input, encoding: 'utf8' });
+    const output = execFileSync('sh', ['-c', group.hooks[0].command], {
+      cwd, input, encoding: 'utf8', env: { ...process.env, CODEX_THREAD_ID: 'first' },
+    });
     if (!output) return false;
     const { hookSpecificOutput } = JSON.parse(output);
     assert.equal(hookSpecificOutput.hookEventName, 'PreToolUse');
@@ -54,4 +65,13 @@ test('Codex guard distinguishes the primary checkout from linked PR worktrees', 
   assert.ok(!denied(main, 'Bash', 'echo "git switch branch"'));
   assert.ok(!denied(main, 'Bash', 'git switch --help'));
   assert.ok(!denied(main, 'Bash', 'tee "' + linked + '/page" > /dev/null'));
+  const edit = '*** Add File: ' + join(nested, 'page.md');
+  assert.ok(denied(main, 'apply_patch', edit));
+  claim(nested, 'first');
+  assert.ok(!denied(main, 'apply_patch', edit));
+  claim(nested, 'second');
+  assert.ok(denied(main, 'apply_patch', edit));
+  assert.ok(denied(main, 'Bash', 'git commit -m stale', nested));
+  assert.ok(denied(main, 'Bash', 'npm run dev -- stop', nested));
+  assert.ok(!denied(main, 'Bash', 'git status -sb', nested));
 });

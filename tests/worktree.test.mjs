@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
@@ -11,15 +11,14 @@ import { previewOrigin, previewPort } from '../scripts/preview-port.mjs';
 
 const script = fileURLToPath(new URL('../scripts/worktree.mjs', import.meta.url));
 
-test('create, resume and retire one preview without touching the primary checkout', async t => {
+function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'aava lifecycle-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const primary = join(root, 'primary');
-  const linked = join(root, 'primary-worktrees', 'project');
-  const branch = 'codex/project';
   const env = {
     ...process.env, PATH: root + ':' + process.env.PATH, npm_config_offline: 'true',
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
+    CODEX_THREAD_ID: 'thread-a', FAKE_PR: '[]',
   };
   // No credentials, network or real GitHub operations.
   writeFileSync(join(root, 'gh'), '#!/bin/sh\nprintf "%s" "$FAKE_PR"\n', { mode: 0o700 });
@@ -30,7 +29,7 @@ test('create, resume and retire one preview without touching the primary checkou
   git('remote', 'add', 'origin', join(root, 'origin'));
   mkdirSync(join(primary, 'scripts'));
   writeFileSync(join(primary, 'scripts/preview-port.mjs'), '// fixture');
-  writeFileSync(join(primary, '.gitignore'), '.env\nnode_modules/\n.vercel/\n');
+  writeFileSync(join(primary, '.gitignore'), '/.worktrees/\n.env\nnode_modules/\n.vercel/\n');
   writeFileSync(join(primary, '.env'), 'PRIVATE_MARKER=local');
   writeFileSync(join(primary, 'package.json'), '{"name":"fixture","version":"1.0.0"}');
   writeFileSync(join(primary, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{}}}');
@@ -44,19 +43,60 @@ test('create, resume and retire one preview without touching the primary checkou
     assert.equal(result.status, failure ? 1 : 0, result.stderr);
     if (failure) assert.match(result.stderr, failure);
     assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_MARKER/);
-    return result.stdout;
+    return failure ? result.stderr : result.stdout;
   };
-  const start = ['start', branch];
-  const finish = ['finish', branch];
-  run(['setup'], /dedicated checkout/);
-  run(['start', 'main'], /feature branch/);
-  run(['start', 'codex/busy'], /dedicated checkout/);
-  run(['start', '../outside'], /feature branch/);
+  return { primary, git, env, run };
+}
+
+test('local fallback is explicit and start refuses registered, local and remote branches', t => {
+  const { primary, git, run } = fixture(t);
+  run(['setup'], /dedicated|primary|linked|worktree/i);
+  run(['start', 'main', '--local'], /feature branch|main/i);
+  run(['start', '../outside', '--local'], /feature branch|invalid/i);
+  run(['start', 'codex/new'], /--local|detached|worktree/i);
+  assert.equal(git('branch', '--list', 'codex/new'), '');
+  git('branch', 'codex/local-only');
+  git('push', '-q', 'origin', 'HEAD:refs/heads/codex/remote-only');
+  git('update-ref', '-d', 'refs/remotes/origin/codex/remote-only');
+  for (const branch of ['codex/busy', 'codex/local-only', 'codex/remote-only']) {
+    run(['start', branch, '--local'], /exist|active|resume|already|checked out|primary/i);
+  }
+  assert.equal(git('branch', '--list', 'codex/remote-only'), '');
+  assert.equal(git('worktree', 'list', '--porcelain').split('\n').filter(line => line.startsWith('worktree ')).length, 1);
+  assert.equal(existsSync(join(primary, '.env')), true);
+  assert.equal(git('status', '--porcelain'), '?? unsaved');
+});
+
+test('the fallback requires an ignored directory inside the primary workspace', t => {
+  const { primary, git, run } = fixture(t);
+  const start = ['start', 'codex/example', '--local'];
+  const ignore = join(primary, '.gitignore');
+  const original = readFileSync(ignore);
+  writeFileSync(ignore, '.env\n');
+  run(start, /must ignore/);
+  writeFileSync(ignore, original);
+  symlinkSync(join(primary, '..'), join(primary, '.worktrees'));
+  run(start, /unused path/);
+  assert.equal(git('branch', '--list', 'codex/example'), '');
+  assert.equal(existsSync(join(primary, '..', 'example')), false);
+});
+
+test('handoff transfers a checkout once and preserves its port, edits and private settings', t => {
+  const { primary, git, env, run } = fixture(t);
+  const branch = 'codex/project';
+  const linked = join(primary, '.worktrees', 'project');
+  const start = ['start', branch, '--local'];
+  const resume = ['resume', branch];
   const first = run(start);
-  assert.ok(first.includes(previewOrigin(linked)));
+  const origin = previewOrigin(linked);
+  assert.ok(first.includes(origin));
+  assert.equal(git('status', '--porcelain'), '?? unsaved');
   assert.equal(git('-C', linked, 'branch', '--show-current'), branch);
-  assert.equal(git('-C', linked, 'rev-parse', 'HEAD'), git('rev-parse', 'origin/main'));
+  const headRefOid = git('-C', linked, 'rev-parse', 'HEAD');
+  assert.equal(headRefOid, git('rev-parse', 'origin/main'));
   assert.equal(git('-C', linked, 'status', '--porcelain'), '');
+  git('push', '-q', 'origin', branch);
+  env.FAKE_PR = JSON.stringify([{ state: 'OPEN', headRefOid, headRefName: branch, baseRefName: 'main', isCrossRepository: false }]);
   const envPath = join(linked, '.env');
   assert.equal(statSync(envPath).mode & 0o777, 0o600);
   assert.equal(readFileSync(envPath, 'utf8'), 'PRIVATE_MARKER=local');
@@ -67,9 +107,44 @@ test('create, resume and retire one preview without touching the primary checkou
   assert.equal(readFileSync(stamp, 'utf8'), runtime);
   writeFileSync(envPath, 'PRIVATE_MARKER=edited');
   writeFileSync(join(linked, 'draft'), 'do not replace');
-  assert.ok(run(start).includes(previewOrigin(linked)));
+  run(start, /exist|active|resume|already|checked out/i);
+  assert.ok(run(resume).includes(origin));
+
+  env.CODEX_THREAD_ID = 'thread-b';
+  run(['setup'], /owner|window|thread|handoff|resume/i, linked);
+  run(['handoff'], /handoff/, linked);
+  run([...resume, '--handoff', 'unclaimed'], /handoff/);
+  const refusal = run(resume, /worktree:handoff/);
+  assert.doesNotMatch(refusal, /--handoff [a-f0-9]{12}\b/);
+  env.CODEX_THREAD_ID = 'thread-a';
+  const issue = () => run(['handoff'], undefined, linked).match(/--handoff ([a-f0-9]{12})\b/)[1];
+  const expired = issue();
+  const key = issue();
+  env.CODEX_THREAD_ID = 'thread-b';
+  run([...resume, '--handoff', expired], /handoff/);
+  assert.ok(run([...resume, '--handoff', key]).includes(origin));
+  run(['setup'], undefined, linked);
+  env.CODEX_THREAD_ID = 'thread-a';
+  run([...resume, '--handoff', key], /handoff|stale|invalid/i);
+  run(['setup'], /owner|window|thread|handoff|resume/i, linked);
+  assert.equal(previewOrigin(linked), origin);
   assert.equal(readFileSync(envPath, 'utf8'), 'PRIVATE_MARKER=edited');
   assert.equal(readFileSync(join(linked, 'draft'), 'utf8'), 'do not replace');
+  assert.equal(git('-C', linked, 'rev-parse', 'HEAD'), headRefOid);
+});
+
+test('retire a preview safely and only restore a matching open PR', async t => {
+  const { primary, git, env, run } = fixture(t);
+  const branch = 'codex/project';
+  const linked = join(primary, '.worktrees', 'project');
+  const start = ['start', branch, '--local'];
+  const resume = ['resume', branch, '--local'];
+  const finish = ['finish', branch];
+  run(start);
+  git('push', '-q', 'origin', branch);
+  const envPath = join(linked, '.env');
+  writeFileSync(envPath, 'PRIVATE_MARKER=edited');
+  writeFileSync(join(linked, 'draft'), 'do not replace');
   const headRefOid = git('-C', linked, 'rev-parse', 'HEAD');
   const merged = { state: 'MERGED', headRefOid, headRefName: branch, baseRefName: 'main', isCrossRepository: false };
   env.FAKE_PR = JSON.stringify([merged]);
@@ -86,10 +161,10 @@ test('create, resume and retire one preview without touching the primary checkou
     { headRefName: 'codex/different' }, { baseRefName: 'staging' }, { isCrossRepository: true },
   ]) {
     env.FAKE_PR = JSON.stringify([{ ...merged, ...mismatch }]);
-    run(finish, /closed or merged/);
+    run(finish, /closed or merged|match|commit|head/i);
   }
   env.FAKE_PR = JSON.stringify([merged]);
-  run(finish, /different checkout/, linked);
+  run(finish, /different checkout|another checkout|current worktree/i, linked);
   git('worktree', 'lock', linked);
   run(finish, /locked/);
   git('worktree', 'unlock', linked);
@@ -97,7 +172,7 @@ test('create, resume and retire one preview without touching the primary checkou
   await once(server.listen(previewPort(linked), '127.0.0.1'), 'listening');
   try {
     // A second setup on the same runtime reuses dependencies even during a review.
-    run(start);
+    run(['setup'], undefined, linked);
     run(finish, /in use/);
   } finally {
     server.close();
@@ -106,9 +181,28 @@ test('create, resume and retire one preview without touching the primary checkou
   run(finish);
   assert.equal(existsSync(linked), false);
   assert.equal(git('rev-parse', branch), headRefOid);
-  run(start);
+  run(start, /exist|already|resume/i);
+  for (const mismatch of [
+    { state: 'CLOSED' }, { state: 'MERGED' }, { headRefOid: '0'.repeat(40) },
+    { headRefName: 'codex/different' }, { baseRefName: 'staging' }, { isCrossRepository: true },
+  ]) {
+    env.FAKE_PR = JSON.stringify([{ ...merged, state: 'OPEN', ...mismatch }]);
+    run(resume, /open|match|commit|head|PR/i);
+    assert.equal(existsSync(linked), false);
+  }
+  env.FAKE_PR = JSON.stringify([{ ...merged, state: 'OPEN' }]);
+  // The local tracking ref survives a deletion made directly in the fake remote.
+  git('--git-dir', join(primary, '..', 'origin'), 'update-ref', '-d', 'refs/heads/' + branch);
+  run(resume, /remote ref|fetch/);
+  assert.equal(existsSync(linked), false);
   git('push', '-q', 'origin', branch);
+  run(resume);
+  assert.equal(git('-C', linked, 'rev-parse', 'HEAD'), headRefOid);
+  env.CODEX_THREAD_ID = 'thread-b';
   env.FAKE_PR = JSON.stringify([merged]);
+  run(finish, /owner|window|thread|handoff|resume/i);
+  assert.ok(existsSync(linked));
+  env.CODEX_THREAD_ID = 'thread-a';
   run(finish);
   assert.equal(existsSync(linked), false);
   assert.equal(git('branch', '--list', branch), '');

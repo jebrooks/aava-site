@@ -1,5 +1,5 @@
 {
-  "description": "Keep Codex edits in dedicated AAVA worktrees.",
+  "description": "Keep Codex edits in the worktree assigned to this chat.",
   "hooks": {
     "PreToolUse": [
       {
