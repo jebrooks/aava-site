@@ -19,6 +19,8 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
    labeled check, including the reason for any skip.
 6. Provide matching [local review links](#local-pr-review) from the PR's own worktree.
    Verify that checkout and leave its server running for review.
+7. After an authorized merge, [retire the local preview](#retiring-a-preview) and
+   [verify Production](#production-and-scheduled-work). Report both results.
 
 For a verified example of these links, see the [Vercel comment on PR #18](https://github.com/jebrooks/aava-site/pull/18#issuecomment-6899782748).
 Use each PR's current comment rather than copying that example's hostname for another change.
@@ -161,7 +163,8 @@ Run `npm run --silent preview:url` inside the PR worktree. Port 4330 belongs to 
 checkout. Each linked checkout reserves an available loopback port starting at 4331.
 For example, two PRs can serve `http://127.0.0.1:4331/booking` and
 `http://127.0.0.1:4332/booking` simultaneously. These URLs work on this computer while the
-servers run. Each reflects local edits in its own directory.
+servers run. Each reflects local edits in its own directory. Each active preview uses
+its own Astro Node process. Creating a worktree reserves a port without starting a server.
 
 1. Check `lsof -nP -iTCP:PORT -sTCP:LISTEN` using the assigned port. If occupied, confirm
    the process directory with `lsof -a -p PID -d cwd`. Reuse the server for this checkout.
@@ -183,16 +186,35 @@ removing the empty lock directory named in the error.
 
 ### Retiring a preview
 
-After a PR merges or closes, confirm no one still needs the preview. Verify the server's
-directory and stop that server. From the primary checkout or a different worktree, run
-`npm run worktree:finish -- codex/update-footer`. The helper verifies the latest PR and
-commit with GitHub CLI. It refuses active ports, uncommitted work, untracked files and
-private files outside generated directories. An identical primary `.env` copy can be
-removed. Preserve changed settings or exports before retrying.
+Codex runs cleanup as part of the merge, even if the Production deployment is still pending.
+If someone merges on GitHub, cleanup runs when Codex next handles that PR on this machine.
+GitHub cannot stop a local process by itself.
 
-Removal releases the port and keeps the local branch. The helper only retires checkouts in
-its own sibling directory. For Codex-managed locations use the app's worktree controls
-after the same checks. Never force removal or delete someone else's checkout.
+1. Record the PR head branch, checkout and assigned port before merging. Confirm the merge
+   on GitHub. A queued merge or an open PR still needs its preview.
+2. From the primary checkout or another checkout with the helper, run
+   `npm run worktree:finish -- codex/update-footer` using the actual head branch.
+   If only the PR has the helper, run `node /path/to/pr/scripts/worktree.mjs finish codex/update-footer`
+   from the primary checkout.
+3. Verify the listener is gone with `lsof -nP -iTCP:PORT -sTCP:LISTEN`. Confirm the checkout
+   is absent from `git worktree list` and the merged branch is absent from
+   `git branch --list codex/update-footer`. Report any remaining resources.
+
+The helper uses GitHub CLI to match the latest PR into `main` with the local branch and
+commit. It checks Astro's recorded PID, URL, preview identity, working directory and listening
+port before sending that process `SIGTERM`. It waits for exit and a free port before removing
+the clean worktree and releasing its port reservation. Only a confirmed merge deletes the
+matching local branch. Closing without merging keeps that branch. Remote branches are untouched.
+
+An unknown listener, mismatched PR or locked checkout blocks cleanup. Local edits, untracked
+files and private files outside generated directories block removal even after the preview
+stops. An unchanged copy of the primary `.env` is safe to remove. Preserve changes or exports
+before retrying. Never force worktree removal or stop another checkout's server.
+
+The helper only removes its own sibling checkouts. For an app-managed location, verify the
+same PR, commit, files and listener, stop the matching server from that checkout with
+`npm run dev -- stop`, verify exit, then use the app's worktree controls. After a confirmed
+merge, delete the matching local branch only if its tip still equals the PR head.
 
 ### Local environment coverage
 

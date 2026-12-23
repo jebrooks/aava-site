@@ -35,7 +35,9 @@ npm run dev
 The primary checkout serves `http://127.0.0.1:4330`. For changes, use a dedicated worktree.
 Run `npm run worktree:start -- codex/short-name` from an existing checkout and move into the
 directory it prints. Run `npm run --silent preview:url` there to see the assigned URL and
-`npm run dev` to start its preview. Reuse the branch name for follow-ups.
+`npm run dev` to start its preview when needed. Reuse the branch name for follow-ups.
+After a merge, Codex runs `npm run worktree:finish -- codex/short-name` from another
+checkout to stop the PR's Node server, remove its clean worktree and delete its merged local branch.
 See [worktrees and local review](docs/deployments.md#worktrees) for setup, cleanup and the
 Codex edit safeguard. Test this workflow with `npm run test:worktrees`.
 

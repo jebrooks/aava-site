@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createConnection } from 'node:net';
 import { join } from 'node:path';
 import { previewOrigin, previewPort } from './preview-port.mjs';
+import { assertStopped, stopPreview } from './stop-preview.mjs';
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trimEnd();
 const here = git(process.cwd(), 'rev-parse', '--show-toplevel');
@@ -12,6 +12,7 @@ const trees = git(here, 'worktree', 'list', '--porcelain', '-z').split('\0\0').f
   return {
     path: lines[0].slice('worktree '.length),
     ref: lines.find(line => line.startsWith('branch '))?.slice('branch '.length),
+    locked: lines.some(line => line === 'locked' || line.startsWith('locked ')),
   };
 });
 const primary = trees[0].path;
@@ -78,21 +79,7 @@ function start(branch, current, directory) {
   return setup(directory);
 }
 
-function assertStopped(port) {
-  return new Promise((resolve, reject) => {
-    const socket = createConnection({ port, host: '127.0.0.1' });
-    socket.on('error', error => error.code === 'ECONNREFUSED' ? resolve() : reject(error));
-    socket.on('connect', () => {
-      socket.destroy();
-      reject(new Error(`Port ${port} is in use. Verify the preview and stop it from its worktree first.`));
-    });
-  });
-}
-
-async function finish(branch, current, directory) {
-  if (!current || current.path !== directory || directory === primary || directory === here) {
-    throw new Error('Run finish from a different checkout for a branch created by worktree:start.');
-  }
+function checkFiles(directory) {
   // Git permits removal of ignored files. Preserve local settings, exports and any unknown files.
   if (git(directory, 'status', '--porcelain', '--untracked-files=normal')) {
     throw new Error('Preserve local changes before removing this worktree.');
@@ -107,15 +94,44 @@ async function finish(branch, current, directory) {
     }
     throw new Error('Preserve private files or changed local settings before removing this worktree.');
   }
-  const [pr] = JSON.parse(execFileSync('gh', [
-    'pr', 'list', '--state', 'all', '--head', branch, '--limit', '1', '--json', 'state,headRefOid',
-  ], { cwd: directory, encoding: 'utf8' }));
-  if (!['CLOSED', 'MERGED'].includes(pr?.state) || pr.headRefOid !== git(directory, 'rev-parse', 'HEAD')) {
-    throw new Error('Expected the latest closed or merged PR to match the worktree commit.');
+}
+
+async function finish(branch, current, directory) {
+  if (!current || current.path !== directory || directory === primary || directory === here) {
+    throw new Error('Run finish from a different checkout for a branch created by worktree:start.');
   }
-  await assertStopped(previewPort(directory));
+  if (current.locked) throw new Error('This worktree is locked. Left it unchanged.');
+  const [pr] = JSON.parse(execFileSync('gh', [
+    'pr', 'list', '--repo', 'jebrooks/aava-site', '--state', 'all', '--head', branch, '--limit', '1',
+    '--json', 'state,headRefOid,headRefName,baseRefName,isCrossRepository',
+  ], { cwd: directory, encoding: 'utf8' }));
+  if (!['CLOSED', 'MERGED'].includes(pr?.state) || pr.isCrossRepository !== false ||
+      pr.baseRefName !== 'main' || pr.headRefName !== branch) {
+    throw new Error('Expected a closed or merged PR from this branch into main.');
+  }
+  function verifyCheckout() {
+    if (git(directory, 'symbolic-ref', 'HEAD') !== `refs/heads/${branch}` ||
+        git(directory, 'rev-parse', 'HEAD') !== pr.headRefOid) {
+      throw new Error('Expected the closed or merged PR to match the worktree branch and commit.');
+    }
+  }
+  verifyCheckout();
+  await stopPreview(directory);
+  verifyCheckout();
+  checkFiles(directory);
   git(here, 'worktree', 'remove', directory);
-  console.log(`Removed ${directory}. Kept branch ${branch}.`);
+  console.log(`Removed ${directory}.`);
+  if (pr.state === 'CLOSED') {
+    console.log(`PR closed without merging. Kept local branch ${branch}.`);
+    return;
+  }
+  // A squash merge need not contain the original commit. Require GitHub's MERGED
+  // state and recheck the exact local tip before deleting the local branch.
+  if (git(here, 'rev-parse', `refs/heads/${branch}`) !== pr.headRefOid) {
+    throw new Error(`Local branch ${branch} changed during cleanup. Kept it.`);
+  }
+  git(here, 'branch', '-D', '--', branch);
+  console.log(`Deleted merged local branch ${branch}.`);
 }
 
 async function main([action, branch, ...extra]) {

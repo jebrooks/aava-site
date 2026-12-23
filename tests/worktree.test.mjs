@@ -70,6 +70,9 @@ test('create, resume and retire one preview without touching the primary checkou
   assert.ok(run(start).includes(previewOrigin(linked)));
   assert.equal(readFileSync(envPath, 'utf8'), 'PRIVATE_MARKER=edited');
   assert.equal(readFileSync(join(linked, 'draft'), 'utf8'), 'do not replace');
+  const headRefOid = git('-C', linked, 'rev-parse', 'HEAD');
+  const merged = { state: 'MERGED', headRefOid, headRefName: branch, baseRefName: 'main', isCrossRepository: false };
+  env.FAKE_PR = JSON.stringify([merged]);
   run(finish, /local changes/);
   rmSync(join(linked, 'draft'));
   run(finish, /private files/);
@@ -78,13 +81,18 @@ test('create, resume and retire one preview without touching the primary checkou
   writeFileSync(join(linked, '.vercel', '.env.local'), 'private');
   run(finish, /private files/);
   rmSync(join(linked, '.vercel', '.env.local'));
-  const headRefOid = git('-C', linked, 'rev-parse', 'HEAD');
-  env.FAKE_PR = JSON.stringify([{ state: 'OPEN', headRefOid }]);
-  run(finish, /closed or merged/);
-  env.FAKE_PR = JSON.stringify([{ state: 'CLOSED', headRefOid: 'older' }]);
-  run(finish, /closed or merged/);
-  env.FAKE_PR = JSON.stringify([{ state: 'MERGED', headRefOid }]);
+  for (const mismatch of [
+    { state: 'OPEN' }, { state: 'CLOSED', headRefOid: 'older' }, { headRefOid: 'older' },
+    { headRefName: 'codex/different' }, { baseRefName: 'staging' }, { isCrossRepository: true },
+  ]) {
+    env.FAKE_PR = JSON.stringify([{ ...merged, ...mismatch }]);
+    run(finish, /closed or merged/);
+  }
+  env.FAKE_PR = JSON.stringify([merged]);
   run(finish, /different checkout/, linked);
+  git('worktree', 'lock', linked);
+  run(finish, /locked/);
+  git('worktree', 'unlock', linked);
   const server = createServer(socket => socket.end());
   await once(server.listen(previewPort(linked), '127.0.0.1'), 'listening');
   try {
@@ -94,9 +102,18 @@ test('create, resume and retire one preview without touching the primary checkou
   } finally {
     server.close();
   }
+  env.FAKE_PR = JSON.stringify([{ ...merged, state: 'CLOSED' }]);
   run(finish);
   assert.equal(existsSync(linked), false);
   assert.equal(git('rev-parse', branch), headRefOid);
+  run(start);
+  git('push', '-q', 'origin', branch);
+  env.FAKE_PR = JSON.stringify([merged]);
+  run(finish);
+  assert.equal(existsSync(linked), false);
+  assert.equal(git('branch', '--list', branch), '');
+  assert.equal(git('rev-parse', `origin/${branch}`), headRefOid);
+  assert.ok(git('ls-remote', '--heads', 'origin', branch).startsWith(headRefOid));
   assert.equal(git('branch', '--show-current'), 'codex/busy');
   assert.equal(readFileSync(join(primary, 'unsaved'), 'utf8'), 'primary');
   assert.equal(readFileSync(join(primary, '.env'), 'utf8'), 'PRIVATE_MARKER=local');
