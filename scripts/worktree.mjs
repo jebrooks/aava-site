@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { previewOrigin, previewPort } from './preview-port.mjs';
 import { assertStopped, stopPreview } from './stop-preview.mjs';
 import { assign, editor, requireOwner, requireSession } from './worktree-owner.mjs';
+import { preflight } from './worktree-status.mjs';
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trimEnd();
 const here = git(process.cwd(), 'rev-parse', '--show-toplevel');
@@ -13,6 +14,8 @@ const worktrees = () => git(here, 'worktree', 'list', '--porcelain', '-z').split
   return {
     path: lines[0].slice('worktree '.length),
     ref: lines.find(line => line.startsWith('branch '))?.slice('branch '.length),
+    head: lines.find(line => line.startsWith('HEAD '))?.slice('HEAD '.length),
+    prunable: lines.some(line => line === 'prunable' || line.startsWith('prunable ')),
     locked: lines.some(line => line === 'locked' || line.startsWith('locked ')),
   };
 });
@@ -232,6 +235,8 @@ async function exclusive(path, run) {
 }
 
 async function main([action, input, ...extra]) {
+  const common = git(here, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+  if (action === 'status' && !input) return preflight(worktrees(), common);
   requireSession();
   const local = extra.length === 1 && extra[0] === '--local' && ['start', 'resume'].includes(action);
   const handoff = extra.length === 2 && extra[0] === '--handoff' && ['resume', 'finish'].includes(action)
@@ -244,7 +249,8 @@ async function main([action, input, ...extra]) {
     throw new Error('Use worktree:start, worktree:resume or worktree:finish with a feature branch such as codex/short-name.');
   }
   git(here, 'check-ref-format', '--branch', branch);
-  const common = git(here, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+  // Inspect before creating a lock or checkout. Refresh the snapshot under the branch lock.
+  if (action === 'start') await preflight(worktrees(), common, here);
   const id = createHash('sha256').update(branch).digest('hex');
   return exclusive(join(common, 'aava-' + id + '.lock'), async () => {
     const trees = worktrees();

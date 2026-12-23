@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
@@ -29,7 +29,7 @@ function fixture(t) {
   git('remote', 'add', 'origin', join(root, 'origin'));
   mkdirSync(join(primary, 'scripts'));
   writeFileSync(join(primary, 'scripts/preview-port.mjs'), '// fixture');
-  writeFileSync(join(primary, '.gitignore'), '/.worktrees/\n.env\nnode_modules/\n.vercel/\n');
+  writeFileSync(join(primary, '.gitignore'), '/.worktrees/\n.env\nnode_modules/\n.vercel/\n.astro/\n');
   writeFileSync(join(primary, '.env'), 'PRIVATE_MARKER=local');
   writeFileSync(join(primary, 'package.json'), '{"name":"fixture","version":"1.0.0"}');
   writeFileSync(join(primary, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{}}}');
@@ -47,6 +47,87 @@ function fixture(t) {
   };
   return { primary, git, env, run };
 }
+
+test('status reports dirty, locked and missing worktrees without claiming, allocating or pruning', t => {
+  const { primary, git, env, run } = fixture(t);
+  for (const key of ['CODEX_THREAD_ID', 'AAVA_WORKTREE_OWNER', 'TERM_SESSION_ID']) delete env[key];
+  const draft = join(primary, '.worktrees', 'draft');
+  const missing = join(primary, '.worktrees', 'gone');
+  git('worktree', 'add', '-q', '-b', 'codex/draft', draft, 'origin/main');
+  git('worktree', 'add', '-q', '-b', 'codex/gone', missing, 'origin/main');
+  const metadata = git('-C', draft, 'rev-parse', '--absolute-git-dir');
+  writeFileSync(join(draft, 'PRIVATE_MARKER-notes'), 'PRIVATE_MARKER=unfinished');
+  git('worktree', 'lock', '--reason', 'PRIVATE_MARKER-editor', draft);
+  renameSync(missing, join(primary, '..', 'moved'));
+  const before = git('worktree', 'list', '--porcelain');
+
+  const report = run(['status']);
+  assert.match(report, /worktree preflight/i);
+  assert.match(report, /codex\/draft/);
+  assert.match(report, /dirty|local changes|uncommitted|untracked/i);
+  assert.match(report, /locked/i);
+  assert.match(report, /codex\/gone/);
+  assert.match(report, /missing|prunable/i);
+  assert.equal(git('worktree', 'list', '--porcelain'), before);
+  assert.equal(existsSync(join(metadata, 'aava-preview-port')), false);
+  assert.equal(existsSync(join(metadata, 'aava-editor')), false);
+  assert.equal(existsSync(join(draft, 'node_modules')), false);
+  assert.equal(readFileSync(join(draft, 'PRIVATE_MARKER-notes'), 'utf8'), 'PRIVATE_MARKER=unfinished');
+});
+
+test('start reports a merged PR and stale preview before setup and preserves the old checkout', t => {
+  const { primary, git, env, run } = fixture(t);
+  const branch = 'codex/previous';
+  const previous = join(primary, '.worktrees', 'previous');
+  run(['start', branch, '--local']);
+  const port = previewPort(previous);
+  const metadata = git('-C', previous, 'rev-parse', '--absolute-git-dir');
+  const owner = JSON.stringify({ branch, thread: 'PRIVATE_MARKER-thread', code: 'af8ebadca11e' });
+  writeFileSync(join(metadata, 'aava-editor'), owner);
+  const lock = JSON.stringify({ pid: 2147483647, port, url: previewOrigin(previous), background: true });
+  mkdirSync(join(previous, '.astro'));
+  writeFileSync(join(previous, '.astro/dev.json'), lock);
+  const headRefOid = git('rev-parse', branch);
+  env.FAKE_PR = JSON.stringify([{
+    number: 42, state: 'MERGED', headRefName: branch, headRefOid, baseRefName: 'main', isCrossRepository: false,
+  }]);
+
+  const report = run(['start', 'codex/next', '--local']);
+  assert.match(report, /worktree preflight/i);
+  assert.match(report, /codex\/previous/);
+  assert.match(report, /merged/i);
+  assert.match(report, /stale|dead pid|no listener|not running/i);
+  assert.ok(report.indexOf('codex/previous') < report.lastIndexOf('Worktree:'));
+  assert.doesNotMatch(report, /af8ebadca11e/);
+  assert.equal(git('-C', join(primary, '.worktrees', 'next'), 'branch', '--show-current'), 'codex/next');
+  assert.equal(git('rev-parse', branch), headRefOid);
+  assert.equal(readFileSync(join(metadata, 'aava-editor'), 'utf8'), owner);
+  assert.equal(readFileSync(join(previous, '.astro/dev.json'), 'utf8'), lock);
+  assert.equal(readFileSync(join(metadata, 'aava-preview-port'), 'utf8').trim(), String(port));
+});
+
+test('startup blocks a stale target before creating a branch and leaves the lock intact', t => {
+  const { primary, git, run } = fixture(t);
+  const target = join(primary, '.worktrees', 'target');
+  git('worktree', 'add', '-q', '--detach', target, 'origin/main');
+  const lock = join(target, '.astro/dev.json');
+  mkdirSync(join(target, '.astro'));
+  writeFileSync(lock, '{PRIVATE_MARKER');
+  run(['start', 'codex/example'], /target worktree warnings/, target);
+  assert.equal(git('branch', '--list', 'codex/example'), '');
+  assert.equal(readFileSync(lock, 'utf8'), '{PRIVATE_MARKER');
+});
+
+test('a stuck shared port lock prevents a half-created worktree', t => {
+  const { primary, git, run } = fixture(t);
+  const lock = join(primary, '.git', 'aava-preview-ports.lock');
+  mkdirSync(lock);
+  assert.match(run(['status']), /operation lock aava-preview-ports\.lock/);
+  run(['start', 'codex/blocked', '--local'], /shared preview lock/);
+  assert.equal(existsSync(lock), true);
+  assert.equal(git('branch', '--list', 'codex/blocked'), '');
+  assert.equal(existsSync(join(primary, '.worktrees', 'blocked')), false);
+});
 
 test('local fallback is explicit and start refuses registered, local and remote branches', t => {
   const { primary, git, run } = fixture(t);

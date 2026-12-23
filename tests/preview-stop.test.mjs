@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { previewId, previewOrigin, previewPort } from '../scripts/preview-port.mjs';
 import { stopPreview } from '../scripts/stop-preview.mjs';
 
@@ -53,13 +54,19 @@ test('stop only the verified PR preview and leave unrelated listeners running', 
   await assert.rejects(stopPreview(primary), /primary/);
   const preview = await listen(linked, linked);
   const unrelated = await listen(other, linked);
+  const script = fileURLToPath(new URL('../scripts/worktree.mjs', import.meta.url));
+  const status = () => execFileSync(process.execPath, [script, 'status'], { cwd: primary, encoding: 'utf8' });
   lock(other, unrelated.pid); // Correct header and listener PID, but wrong working directory.
   await assert.rejects(stopPreview(other));
   lock(linked, unrelated.pid); // Correct cwd, but this PID listens on a different port.
+  const mismatch = status();
+  assert.match(mismatch, /unverified listener/);
+  assert.match(mismatch, /unexpected port/);
   await assert.rejects(stopPreview(linked));
   assert.equal((await fetch(previewOrigin(linked), { method: 'HEAD' })).status, 200);
 
   lock(linked, preview.pid);
+  assert.ok(status().includes(`Node PID ${preview.pid} listening | responsive`));
   const exited = once(preview, 'exit', { signal: AbortSignal.timeout(10000) });
   await stopPreview(linked);
   assert.equal((await exited)[1], 'SIGTERM');

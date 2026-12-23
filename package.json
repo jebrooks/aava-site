@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "worktree:start": "node scripts/worktree.mjs start",
+    "worktree:status": "node scripts/worktree.mjs status",
     "worktree:resume": "node scripts/worktree.mjs resume",
     "worktree:handoff": "node scripts/worktree.mjs handoff",
     "worktree:setup": "node scripts/worktree.mjs setup",

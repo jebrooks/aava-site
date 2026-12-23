@@ -36,6 +36,8 @@ The primary checkout serves `http://127.0.0.1:4330`. For parallel changes, use a
 Codex **Worktree** based on `main` for each PR. Run `npm run worktree:start -- codex/short-name`
 there to create a fresh branch. In a local chat without native worktree creation, append
 `--local` from the primary checkout to create an ignored checkout inside `.worktrees/`.
+Every start [checks for interrupted sessions](docs/deployments.md#checking-for-interrupted-sessions)
+before creating a branch. Run `npm run worktree:status` for the same read-only report.
 Use `npm run worktree:resume -- codex/short-name` for an open PR. Switching editors
 requires a [handoff](docs/deployments.md#resuming-an-open-pr) from the owning chat.
 

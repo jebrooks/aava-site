@@ -137,6 +137,33 @@ the server or commit. Read-only work needs no setup.
    permissions. Run `git status -sb` and `git log -1 --oneline` there before editing.
    Work, test and commit in that directory. Publish with `git push -u origin HEAD`.
 
+### Checking for interrupted sessions
+
+`worktree:start` runs a read-only check before creating a branch or checkout. Run
+`npm run worktree:status` from any checkout to repeat it without starting work.
+
+- Each row shows the branch or detached checkout, directory, local edits, editor assignment
+  and reserved port. Missing or prunable checkouts, locks, unfinished setup and duplicate
+  reservations deserve a closer look. A reserved port with a stopped preview is normal.
+- The report compares Node working directories and TCP listeners with Astro's recorded PID
+  and port. It checks matching servers with a short local request to `/robots.txt` and
+  verifies the linked worktree's response header. A mismatched listener, stale PID or
+  unresponsive preview needs investigation. Node processes without listeners can be tools
+  or builds. Their presence alone does not mean a session crashed.
+- When GitHub CLI is available, the check looks for the linked branches among the 100 most
+  recent PRs into `main`. Check GitHub directly for older PRs. An unavailable process
+  check or GitHub lookup leaves that part of the report incomplete.
+
+Warnings about other worktrees allow independent work to continue. Resolve warnings in
+the target checkout before starting there. If the shared port lock persists for five
+seconds, setup stops before creating a branch. Verify which command owns a lock before
+considering recovery.
+
+The report never allocates ports, stops servers, clears locks, transfers ownership or
+prunes worktrees. Confirm the previous editor has stopped, preserve unfinished changes and
+verify the PR head before [resuming](#resuming-an-open-pr) or [retiring](#retiring-a-preview)
+a checkout. Leave unrelated processes alone.
+
 ### Resuming an open PR
 
 Use the exact head branch from GitHub. Run `npm run worktree:resume -- codex/update-footer`.

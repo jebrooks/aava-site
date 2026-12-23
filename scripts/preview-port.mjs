@@ -6,10 +6,10 @@ import {
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PRIMARY_PORT = 4330;
+export const PRIMARY_PORT = 4330;
 const portFile = 'aava-preview-port';
 
-function savedPort(directory) {
+export function savedPort(directory) {
   const path = join(directory, portFile);
   let value;
   try {
