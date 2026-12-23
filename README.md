@@ -10,7 +10,8 @@ payments, gift cards, draft-order invoices, and orders. The production runtime t
   scheduled synchronization, runtime services, and GitHub/Vercel deployments.
 - [Content management](docs/content-management.md): where to edit content, Shopify metaobjects,
   when edits take effect, and how to verify them.
-- [Deployments and preview review](docs/deployments.md): PR previews, production releases,
+- [Deployments and preview review](docs/deployments.md) covers PR previews,
+  [catalog and link check labels](docs/deployments.md#pr-check-labels), production releases,
   environment variables for **both Preview and Production**, troubleshooting, and rollback.
 - [SHOPIFY.md](SHOPIFY.md): provisioning, integrations, imports, and catalog parity configuration.
 - [Shopify order notifications](docs/shopify-notifications.md): saved delivery/tour details,
@@ -345,9 +346,13 @@ Shopify product descriptions and announcement rich text normalize links to `alla
 and `www.allaboardva.com` (plus the primary Vercel alias) into relative links when rendered. Historical product migration
 metafields and asset download scripts retain their source URLs as provenance, not navigation.
 
-`npm run check:links -- http://127.0.0.1:4330` crawls a running site and fails for broken
-internal pages/fragments or absolute links back to the old host. Catalog parity CI also runs
-this crawl while its temporary server is active. `npm run test:links` covers link normalization.
+Every PR to `main` runs `npm run test:links` for link normalization and crawler unit tests.
+Add [`check links`](docs/deployments.md#when-to-check-links) for any link change to run the
+full internal crawl independently of `catalog test required`. A PR can carry both labels.
+
+Locally, run `npm run check:links -- http://127.0.0.1:4330` against the running development
+server. The crawler follows internal links in rendered HTML and reports broken pages,
+missing anchors and absolute internal URLs.
 
 
 ## Shared blackout dates for deliveries and tours

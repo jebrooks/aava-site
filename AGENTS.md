@@ -27,7 +27,10 @@
 ## Pull requests and deployment
 
 - Read [deployments and preview review](docs/deployments.md) for the full workflow. Use PRs targeting `main`; Vercel deploys branch pushes as previews and `main` as Production.
-- Check both the Vercel deployment status and the separate `Catalog parity` Actions check before merging.
+- Before opening a PR and on every update, review the full diff for [both PR check labels](docs/deployments.md#pr-check-labels). Pass each applicable `--label` to `gh pr create`, then confirm the labels on GitHub. Both can apply. Add missing labels and manually remove any that no longer apply after a scope change or revert.
+- Add `catalog test required` for changes to catalog content or display, including effects from shared styles and Shopify data. Leave it off for unrelated changes.
+- Add `check links` whenever the PR adds, changes or removes any link, including external and Markdown links. Check navigation, generated links, routes, redirects and anchor targets. Automatic detection on same-repository PRs can miss changes.
+- Before merging, verify **Vercel** and **Tests and build** on the latest commit. Require **Catalog parity** for catalog changes and **Internal links** for link changes. Review affected catalog pages and report both label decisions and check results in the handoff.
 - Open the PR's Vercel bot comment → **Preview** to review the site. **Ready** opens deployment details. Confirm the deployment matches the latest PR commit and include the preview URL, affected routes, and validation results in the handoff.
 - In the final handoff, include both the PR link and a direct link to an affected page on the PR's Vercel preview site. For multiple affected pages, include the most useful review links.
 - Also include matching local review links at `http://127.0.0.1:4330` for affected pages. Before sharing them, verify the development server is running from this worktree on the PR branch and leave it running for the user's local review. State that local links follow the current checkout rather than preserving an independent preview for every PR, and report any missing local service configuration.

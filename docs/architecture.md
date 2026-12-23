@@ -123,11 +123,12 @@ Sources: [tour cron](../src/pages/api/cron/materialize-tours.ts),
    this single local server follows the current checkout rather than keeping a preview per PR.
 2. Vercel's Git integration builds branch pushes into **Preview** deployments. Use the Vercel
    bot comment's **Preview** link, and confirm its deployment commit matches the latest PR head.
-3. Separately, GitHub's **Catalog parity** Actions workflow runs tests, an Astro production build,
-   a Shopify catalog comparison, and an internal-link crawl. It runs on PRs to `main`, merge
-   groups, and manual dispatch. **GitHub Actions does not publish the Vercel deployment.**
-4. Review the changed pages and require both Catalog parity and the Vercel deployment check to
-   pass. Merging the PR into `main` triggers Vercel's **Production** build and deployment.
+3. GitHub Actions runs **Tests and build** on all PRs to `main`. Two independent
+   [PR labels](deployments.md#pr-check-labels) select additional checks.
+   `catalog test required` runs **Catalog parity** against Shopify. `check links` runs
+   **Internal links** for a full site crawl. Manual runs and merge groups run all three checks.
+4. Review the changed pages and confirm Vercel and all applicable checks passed on the latest
+   commit. Merging the PR into `main` triggers Vercel's **Production** build and deployment.
 5. Verify the production commit and affected routes. Production cron then runs according to
    `vercel.json`; PR previews do not automatically run those cron schedules.
 
@@ -138,7 +139,7 @@ status and canonical-domain metadata also do not prove that the Squarespace doma
 pointed at Vercel.
 
 Sources: [deployment workflow](deployments.md),
-[Catalog parity workflow](../.github/workflows/catalog-parity.yml),
+[PR checks workflow](../.github/workflows/catalog-parity.yml),
 [Astro/Vercel adapter](../astro.config.mjs), [Shopify runbook](../SHOPIFY.md).
 
 ## Maintaining these diagrams

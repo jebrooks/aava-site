@@ -7,14 +7,16 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
 
 1. Create a branch, make the change, and run relevant local checks. `npm run build` runs Astro
    checks and produces the Vercel build output.
-2. Push the branch and open a PR against `main`. Vercel's GitHub integration builds Preview
-   deployments for branch pushes and updates its PR comment as deployments become ready.
-3. Wait for the **Vercel** status and the separate **Catalog parity** GitHub Actions check.
-   The deployment can be ready even when the Actions check fails; inspect both.
+2. [Review both check labels](#pr-check-labels), push the branch and open a PR against
+   `main`. Include each applicable label in `gh pr create` and confirm it appears on GitHub.
+   Vercel builds branch pushes and updates its PR comment when the preview is ready.
+3. Wait for **Vercel** and **Tests and build** to pass on the latest commit. Require
+   **Catalog parity** for catalog changes and **Internal links** for link changes.
 4. In the PR conversation, find the **vercel** bot comment and click **Preview** in the Actions
    column. **Ready** opens deployment details, where build status and logs can be inspected.
 5. Verify the deployment commit matches the current PR head before testing. Add the preview URL,
-   affected routes, and validation results to the PR handoff.
+   affected routes, and validation results to the PR handoff. Report the outcome of each
+   labeled check, including the reason for any skip.
 6. Provide matching local review links from `http://127.0.0.1:4330`, with the development server
    running from this worktree on the PR branch. Leave that server running for the owner's review.
    Local review is a second option alongside the Vercel preview, not a replacement for its check.
@@ -32,6 +34,82 @@ There is a preview per branch/deployment, rather than one fixed hostname for eve
 unmerged work. Internal navigation stays on the host being visited. Canonicals, sitemap URLs, and
 social metadata deliberately use `https://www.allaboardva.com`, the intended canonical domain;
 that configuration alone does not establish that DNS cutover is complete.
+
+## PR check labels
+
+Review the full diff before opening a PR and on every update. Choose each label independently.
+For example, a navigation link change needs `--label "check links"`. A price display change
+needs `--label "catalog test required"`. A product card with a new link needs both flags.
+
+| PR to `main` | Check | What runs |
+| --- | --- | --- |
+| Every PR | **Tests and build** | General tests, including `npm run test:links`, and the production build |
+| `catalog test required` | **Catalog parity** | `npm run test:catalog` and `npm run check:catalog` |
+| `check links` | **Internal links** | `npm run check:links` against a development server started by this job |
+
+Manual runs and merge groups run all three checks. Neither labeled check depends on the other.
+
+### When to run catalog tests
+
+Use the effect on what customers see to decide whether to apply **`catalog test required`**.
+File paths alone can miss changes to shared styles or data.
+
+| Change | Catalog label |
+| --- | --- |
+| Product listings, cards, detail pages, images, prices, serving counts, options or availability | Add |
+| Shopify queries, collection membership, tags, gift-card discovery or sync logic that changes catalog content | Add |
+| Shared CSS or components that change how products appear | Add |
+| Documentation, site navigation, unrelated forms or cart controls with no catalog impact | Leave off |
+
+For a mixed PR, add the label if any part affects the catalog. If the impact is unclear, review
+the affected pages and keep the label when a catalog effect is plausible. The tests cover
+signature tags, product images and Shopify product membership. Check layout and content
+visually on desktop and mobile too. The comparison checks product handles and cannot detect
+layout issues.
+
+### When to check links
+
+Apply **`check links`** whenever a PR adds, changes or removes any link, including external
+and Markdown links. Review navigation, link text, destinations, query strings and fragments.
+Look for indirect changes in generated URLs, shared data, routes, redirects and anchor IDs.
+
+On PRs from this repository, **Detect link changes** scans the full diff when the label
+is missing, except on the run that removes it. A match adds the label and starts
+**Internal links** in the same run. Detection can miss changes, especially links assembled
+from data. Confirm the label on GitHub after creating or updating the PR and add it if needed.
+
+The full crawl follows internal `<a href>` links across the rendered site. It reports broken
+pages, missing anchors and absolute internal links. Check external destinations and Markdown
+links separately because the crawler skips external sites and repository files.
+
+### Updating labels on GitHub
+
+Use the PR's Labels menu or the commands below, which also work with older GitHub CLI versions
+where `gh pr edit` fails on Projects (classic). Replace `NUMBER` with the PR number.
+
+To add both labels without replacing other labels, use the following command. For a single
+label, include only that name in the array.
+
+```sh
+printf '%s' '{"labels":["catalog test required","check links"]}' | \
+  gh api --method POST repos/jebrooks/aava-site/issues/NUMBER/labels --input -
+```
+
+After a revert or scope change, manually remove only the label that no longer applies.
+For a PR that no longer affects the catalog, run
+
+```sh
+gh api --method DELETE 'repos/jebrooks/aava-site/issues/NUMBER/labels/catalog%20test%20required'
+```
+
+For a PR that no longer changes links, run
+
+```sh
+gh api --method DELETE 'repos/jebrooks/aava-site/issues/NUMBER/labels/check%20links'
+```
+
+Manually adding or removing a label starts a new run without a push. Wait for the latest
+run, including after a label change on the same commit.
 
 ## Local PR review
 
@@ -146,14 +224,13 @@ for any future service-area change. See [tax maintenance](virginia-tax-maintenan
 | Mechanism | Responsibility |
 | --- | --- |
 | Vercel GitHub integration | Build and host previews; deploy the production branch |
-| `.github/workflows/catalog-parity.yml` | Tests, production build, Shopify catalog comparison, and internal-link crawl for PRs targeting `main`, merge groups, and manual runs |
+| [PR checks](../.github/workflows/catalog-parity.yml) | Tests and build on all PRs targeting `main`. [Separate labels](#pr-check-labels) select catalog tests and the full internal crawl. Manual runs and merge groups run all three checks. |
 | `vercel.json` | Redirects and production cron schedules |
 | `astro.config.mjs` | Server-rendered Astro with the Vercel adapter and fixed local development address |
 
-The Actions workflow does not publish the preview. It needs its own GitHub Actions secrets and
-variables as described in [SHOPIFY.md](../SHOPIFY.md#github-catalog-parity-gate); Vercel variables
-do not supply those automatically. Treat **Catalog parity** as a merge prerequisite. Branch
-rulesets enforce required checks in GitHub settings; the workflow file alone does not enforce them.
+The catalog comparison and link crawl use the GitHub Actions credentials described in
+[SHOPIFY.md](../SHOPIFY.md#github-catalog-parity-gate). Vercel handles deployment.
+GitHub branch rulesets control enforcement of required checks separately from the workflow.
 
 Review navigation, changed layouts at desktop/mobile widths, images, and relevant forms or booking
 flows. `/tour-booking-preview` is an isolated review page within a deployment, not the deployment
@@ -205,8 +282,12 @@ and Vercel logs for failures, incomplete backfills, or lock contention. See the
 - **No preview:** inspect the Vercel check, Git integration, deployment authorization, and build logs.
 - **Preview missing content or forms failing:** compare Preview variable coverage with Production,
   redeploy after correcting scope, then verify the upstream service and publication configuration.
-- **Catalog parity fails:** inspect the Actions log and its separately configured Shopify credentials;
-  confirm product publication/collection membership and the reported broken links.
+- If a check was skipped unexpectedly, confirm the exact PR label and inspect the latest
+  run after any label or commit change. Add missing labels and keep them while fixing failures.
+- If **Catalog parity** fails, inspect the Actions log, Storefront credentials, product
+  publication and collection membership.
+- If **Internal links** fails, use the reported source and destination to reproduce the issue
+  with `npm run check:links` against the [running local site](#local-pr-review).
 - **Availability differs from schedule:** check the authoritative metaobjects, shared blackouts,
   and latest production tour sync result before attempting a reconciliation.
 - **Regression after release:** restore a known-good production deployment using Vercel's rollback
