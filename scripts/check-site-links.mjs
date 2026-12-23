@@ -1,9 +1,13 @@
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import {previewOrigin, verifyPreview} from './preview-port.mjs';
 
 const decode = value => value.replaceAll('&amp;','&').replaceAll('&#39;',"'").replaceAll('&quot;','"');
-export async function checkSiteLinks(base = 'http://127.0.0.1:4330', request = fetch) {
-  const origin = new URL(base).origin;
+export async function checkSiteLinks(base, request = fetch) {
+  const origin = new URL(base || previewOrigin()).origin;
+  if (!base) {
+    verifyPreview(await request(origin, {method:'HEAD', signal:AbortSignal.timeout(30_000)}));
+  }
   const pages = new Map();
   const links = [];
   const failures = [];

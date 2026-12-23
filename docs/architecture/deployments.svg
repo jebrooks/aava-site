@@ -10,9 +10,9 @@
 <rect x="52" y="205" width="6" height="165" rx="3" fill="#8A1538" stroke="#8A1538"/>
 <rect x="74" y="225" width="46" height="46" rx="12" fill="#F9EDF1" stroke="#F9EDF1"/>
 <g transform="translate(81,232)" stroke="#8A1538" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 8-8 8 8 8m10-16 8 8-8 8M19 3l-6 26"/></g>
-<text x="134" y="255" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#8A1538" text-anchor="start">Local changes</text>
-<text x="76" y="301" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#292B36" text-anchor="start">Astro + TypeScript + assets</text>
-<text x="76" y="330" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#292B36" text-anchor="start">Commit and push a branch</text>
+<text x="134" y="255" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#8A1538" text-anchor="start">PR worktree</text>
+<text x="76" y="301" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#292B36" text-anchor="start">One branch per worktree</text>
+<text x="76" y="330" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#292B36" text-anchor="start">Dedicated preview port</text>
 <rect x="552" y="205" width="330" height="165" rx="18" fill="#FFFFFF" stroke="#D9DFE7"/>
 <rect x="552" y="205" width="6" height="165" rx="3" fill="#275E96" stroke="#275E96"/>
 <rect x="574" y="225" width="46" height="46" rx="12" fill="#EBF2FA" stroke="#EBF2FA"/>

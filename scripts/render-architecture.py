@@ -157,7 +157,7 @@ def automation():
 def deployments():
  d=Diagram('deployments.svg',1150,'GitHub checks changes. Vercel deploys the site.',
   'Branch pushes create Preview deployments; merging into main triggers Production.',4)
- d.card(52,205,330,165,'Local changes',['Astro + TypeScript + assets','Commit and push a branch'],'brand','code',20)
+ d.card(52,205,330,165,'PR worktree',['One branch per worktree','Dedicated preview port'],'brand','code',20)
  d.card(552,205,330,165,'GitHub branch + PR',['PR targets main','Each commit has its own SHA'],'blue','branch',20)
  d.card(1052,205,336,165,'Vercel Preview',['Vercel builds branch pushes','PR bot links to the preview'],'purple','triangle',20)
  d.path([(382,287),(552,287)],'git push',467,269)

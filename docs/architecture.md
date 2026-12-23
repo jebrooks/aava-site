@@ -118,9 +118,9 @@ Sources: [tour cron](../src/pages/api/cron/materialize-tours.ts),
 
 [![Deployment architecture: branch PR, independent GitHub checks and Vercel preview, review and merge, Vercel production](architecture/deployments.svg)](architecture/deployments.svg)
 
-1. Commit changes on a branch and open a PR targeting `main`.
-   The same branch can be reviewed locally at `http://127.0.0.1:4330` with `npm run dev`;
-   this single local server follows the current checkout rather than keeping a preview per PR.
+1. Use a [dedicated worktree](deployments.md#worktrees) for each PR targeting `main`.
+   Run `npm run dev` there for an independent local preview. The primary checkout uses
+   port 4330. Each linked checkout reserves a stable port from 4331 upward.
 2. Vercel's Git integration builds branch pushes into **Preview** deployments. Use the Vercel
    bot comment's **Preview** link, and confirm its deployment commit matches the latest PR head.
 3. GitHub Actions runs **Tests and build** on all PRs to `main`. Two independent

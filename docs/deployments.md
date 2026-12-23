@@ -5,7 +5,7 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
 
 ## Pull requests and previews
 
-1. Create a branch, make the change, and run relevant local checks. `npm run build` runs Astro
+1. [Prepare a worktree](#worktrees), make the change, and run local checks. `npm run build` runs Astro
    checks and produces the Vercel build output.
 2. [Review both check labels](#pr-check-labels), push the branch and open a PR against
    `main`. Include each applicable label in `gh pr create` and confirm it appears on GitHub.
@@ -17,9 +17,8 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
 5. Verify the deployment commit matches the current PR head before testing. Add the preview URL,
    affected routes, and validation results to the PR handoff. Report the outcome of each
    labeled check, including the reason for any skip.
-6. Provide matching local review links from `http://127.0.0.1:4330`, with the development server
-   running from this worktree on the PR branch. Leave that server running for the owner's review.
-   Local review is a second option alongside the Vercel preview, not a replacement for its check.
+6. Provide matching [local review links](#local-pr-review) from the PR's own worktree.
+   Verify that checkout and leave its server running for review.
 
 For a verified example of these links, see the [Vercel comment on PR #18](https://github.com/jebrooks/aava-site/pull/18#issuecomment-6899782748).
 Use each PR's current comment rather than copying that example's hostname for another change.
@@ -111,37 +110,89 @@ gh api --method DELETE 'repos/jebrooks/aava-site/issues/NUMBER/labels/check%20li
 Manually adding or removing a label starts a new run without a push. Wait for the latest
 run, including after a label change on the same commit.
 
+## Worktrees
+
+Use one linked checkout per independent PR. Codex handles setup before editing. A question or
+read-only review can stay in the current checkout. Follow-up work uses the same branch and
+directory, even in a new chat. Check for another active editor on that PR first.
+
+### Starting or resuming a change
+
+1. Inspect `git worktree list --porcelain` and `git status -sb`. For an existing PR, get its
+   head branch from GitHub. For new work, pick an unused name such as `codex/update-footer`.
+2. Run `npm run worktree:start -- codex/update-footer`. Change to the **directory printed**
+   by the command. Check `git status -sb` and `git log -1 --oneline` there before editing.
+3. Run tests, build, commit and push from that directory. Publish a new branch with
+   `git push -u origin HEAD`. Never switch the shared checkout to review another PR.
+
+The helper reuses a linked checkout by branch. When a checkout is missing, it fetches
+`origin` and uses the existing local branch, the remote branch, or a new branch based on
+`origin/main`, in that order. It leaves existing history and edits intact. Compare the branch
+with the PR head on GitHub before continuing someone else's work. The usual location is a
+sibling directory such as `aava-migration-worktrees/update-footer`.
+
+For a trusted worktree already created by Codex, run `npm run worktree:setup` inside it.
+If detached, verify the base and create the branch there with `git switch -c codex/update-footer`.
+For an older branch missing these scripts, bring in the worktree changes from `main` before
+starting a preview. Avoid carrying unrelated edits into new work.
+
+Use Node 22 throughout setup and review (`nvm use` with the checked-in `.nvmrc`). Both
+commands reserve a port and run `npm ci` on first setup or after a lockfile, Node ABI or
+processor architecture change. Stop that preview before reinstalling. Setup initializes
+a missing `.env` from the primary checkout when available. Only run
+setup on trusted code. The copy is private to your user, must be ignored by Git in both
+places, and is never overwritten or synchronized. Check for missing or stale settings before
+testing. Separate local servers can still share the same live Shopify and email services.
+
+### Codex edit safeguard
+
+Codex reads [AGENTS.md](../AGENTS.md) before starting work. The optional
+[project hook](../.codex/hooks.json) adds a check before patches, common direct shell writes
+and branch switches in the primary checkout. After updating the primary checkout, review
+the definition and [script](../.codex/guard-worktree.mjs) and trust the project and hook
+through [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+(`/hooks` in Codex CLI). Review again when the definition changes. Start a fresh session
+to pick up the guidance. Until trusted, the hook is skipped. Arbitrary scripts, dynamic
+shell commands and other editors can still change the primary checkout.
+
 ## Local PR review
 
-The local site runs with **`npm run dev`** at **`http://127.0.0.1:4330`**. It serves the files
-currently checked out in this worktree. A link such as `/booking` works on either host:
+Run `npm run --silent preview:url` inside the PR worktree. Port 4330 belongs to the primary
+checkout. Each linked checkout reserves an available loopback port starting at 4331.
+For example, two PRs can serve `http://127.0.0.1:4331/booking` and
+`http://127.0.0.1:4332/booking` simultaneously. These URLs work on this computer while the
+servers run. Each reflects local edits in its own directory.
 
-- Local: `http://127.0.0.1:4330/booking`
-- Vercel: the current PR's Preview hostname followed by `/booking`
+1. Check `lsof -nP -iTCP:PORT -sTCP:LISTEN` using the assigned port. If occupied, confirm
+   the process directory with `lsof -a -p PID -d cwd`. Reuse the server for this checkout.
+   Never stop an unrelated listener or override the port.
+2. If free, run `npm run dev`. After changes to `.env` or a branch change, stop this
+   checkout's server with `npm run dev -- stop`, confirm the port is free and restart.
+3. Check the affected routes, then share matching local and Vercel links and any configuration
+   gaps. Leave the PR server running for review. Stop temporary validation servers.
 
-Unlike Vercel's per-branch deployments, the single local URL is not a permanent preview of each
-PR. Switching branches changes what it serves, and uncommitted edits also appear locally. Confirm
-the branch and commit before review; do not switch away from unfinished work just to start a server.
-Local links work on this Mac while the server is running. The fixed `127.0.0.1` host does not expose
-the site to another computer or a phone.
+`npm run check:links` uses this worktree's running preview. `npm run check:catalog` can also
+start a temporary server. Both verify the checkout using a development response header.
+An explicit target (`SITE_CHECK_URL`, `CATALOG_PAGE_URL` or a URL argument) bypasses that
+identity check for intentional remote reviews. Astro serves pages and same-site APIs together.
 
-Use the existing worktree and one server:
+The reservation is stored in the worktree's Git metadata until removal. If another app
+takes the port while the server is stopped, resolve the conflict before restarting. For a
+stale allocation lock, verify no setup or preview command is allocating a port before
+removing the empty lock directory named in the error.
 
-1. Check the current checkout with `git status --short` and `git branch --show-current`.
-   Use `git log -1 --oneline` to confirm the commit. To review an older PR, save current work
-   before switching to its branch (for example, `gh pr checkout <number>`).
-2. Check port 4330 with `lsof -nP -iTCP:4330 -sTCP:LISTEN`. Reuse this project's server if it is
-   already running with the intended branch/configuration; do not start another instance.
-3. Start only with `npm run dev`. The project fixes host/port and enables strict-port behavior.
-4. After switching branches or changing `.env`, stop the existing project server with
-   `npm run dev -- stop`, confirm the port is free, then start it again with `npm run dev`.
-5. Open the affected local page and check that its data loads. Include that link, the Vercel
-   page link, the PR link, and any configuration gaps in the handoff. Leave the local server
-   running for this requested review; stop it when local review is no longer needed.
+### Retiring a preview
 
-There is no extra Node API server, database, or Shopify import to start. Astro runs both pages and
-same-site API routes. Use `npm run dev` for local review: this project's Vercel adapter does not
-provide a portable standalone server through `npm run preview` or `.vercel/output`.
+After a PR merges or closes, confirm no one still needs the preview. Verify the server's
+directory and stop that server. From the primary checkout or a different worktree, run
+`npm run worktree:finish -- codex/update-footer`. The helper verifies the latest PR and
+commit with GitHub CLI. It refuses active ports, uncommitted work, untracked files and
+private files outside generated directories. An identical primary `.env` copy can be
+removed. Preserve changed settings or exports before retrying.
+
+Removal releases the port and keeps the local branch. The helper only retires checkouts in
+its own sibling directory. For Codex-managed locations use the app's worktree controls
+after the same checks. Never force removal or delete someone else's checkout.
 
 ### Local environment coverage
 
@@ -226,7 +277,7 @@ for any future service-area change. See [tax maintenance](virginia-tax-maintenan
 | Vercel GitHub integration | Build and host previews; deploy the production branch |
 | [PR checks](../.github/workflows/catalog-parity.yml) | Tests and build on all PRs targeting `main`. [Separate labels](#pr-check-labels) select catalog tests and the full internal crawl. Manual runs and merge groups run all three checks. |
 | `vercel.json` | Redirects and production cron schedules |
-| `astro.config.mjs` | Server-rendered Astro with the Vercel adapter and fixed local development address |
+| `astro.config.mjs` | Server-rendered Astro with the Vercel adapter and a strict local port per worktree |
 
 The catalog comparison and link crawl use the GitHub Actions credentials described in
 [SHOPIFY.md](../SHOPIFY.md#github-catalog-parity-gate). Vercel handles deployment.

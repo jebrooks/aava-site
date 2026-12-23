@@ -1,5 +1,13 @@
 # Project agent instructions
 
+## Before editing
+
+- Use [one linked Git worktree per independent PR](docs/deployments.md#worktrees). Codex handles setup. Read-only questions and reviews need no new checkout. Never switch the primary checkout to a PR branch or edit shared files there.
+- Check `git worktree list --porcelain` and `git status -sb` first. Use Node 22 as specified in `.nvmrc` throughout setup and validation. For new changes choose a fresh branch name and run `npm run worktree:start -- codex/short-name`. For follow-ups use the existing PR head branch and its worktree, even across chats. Coordinate with any active editor before sharing the same PR.
+- In an existing Codex-managed worktree for this task, use `npm run worktree:setup` and create the branch there if detached. Check the starting commit against the intended base. Never reset or discard existing edits. Use setup only for trusted code because it installs dependencies and initializes local credentials.
+- Target the resulting directory explicitly for every edit, command, test, commit and push. Attach it to the chat if supported. Verify the directory and branch before editing. If setup fails, fix it there or report the blocker. Never fall back to editing the primary checkout.
+- After merge or closure, [retire the preview](docs/deployments.md#retiring-a-preview) once the owner is done reviewing. Keep any checkout with unfinished work or private files.
+
 ## Project context
 
 - This repository contains the All ABoard VA website, built with Astro and TypeScript and deployed to Vercel.
@@ -33,7 +41,7 @@
 - Before merging, verify **Vercel** and **Tests and build** on the latest commit. Require **Catalog parity** for catalog changes and **Internal links** for link changes. Review affected catalog pages and report both label decisions and check results in the handoff.
 - Open the PR's Vercel bot comment → **Preview** to review the site. **Ready** opens deployment details. Confirm the deployment matches the latest PR commit and include the preview URL, affected routes, and validation results in the handoff.
 - In the final handoff, include both the PR link and a direct link to an affected page on the PR's Vercel preview site. For multiple affected pages, include the most useful review links.
-- Also include matching local review links at `http://127.0.0.1:4330` for affected pages. Before sharing them, verify the development server is running from this worktree on the PR branch and leave it running for the user's local review. State that local links follow the current checkout rather than preserving an independent preview for every PR, and report any missing local service configuration.
+- Include matching local review links from `npm run --silent preview:url` in the PR worktree. Verify the branch, server and routes, leave that preview running for the owner's review, and report missing configuration. Local links follow that worktree until cleanup.
 - Set required Vercel environment variables for **both Preview and Production**, and redeploy each affected environment after changes. GitHub Actions credentials are configured separately.
 - Confirm the configured external services before write-based preview testing: shared Shopify or email credentials can affect live services. Keep internal navigation relative so reviews stay on the preview host.
 
@@ -46,10 +54,6 @@
 
 ## Local development server
 
-- Keep at most one Astro development server running for this worktree.
-- Before starting one, check port 4330 with `lsof -nP -iTCP:4330 -sTCP:LISTEN`.
-- If port 4330 already has this project's server, reuse `http://127.0.0.1:4330` and do not run `npm run dev` again.
-- Start the server only with `npm run dev`. Do not override its host or port; the project config fixes port 4330 and enables strict-port behavior to prevent automatic fallback to 4331 or later ports.
-- When a restart is necessary, stop the existing project server first, confirm port 4330 is free, and then start its replacement.
-- Restart the project server after switching branches or changing `.env` so the local preview reflects the intended PR and configuration.
-- Leave the server running when providing the user's requested local PR preview. Stop other temporary validation servers before handing the task back unless the user asked to leave them running.
+- Keep at most one Astro server per worktree. Port 4330 belongs to the primary checkout. Linked worktrees reserve ports from 4331 upward.
+- Check the assigned port with `lsof -nP -iTCP:PORT -sTCP:LISTEN` and the listener's directory with `lsof -a -p PID -d cwd`. Reuse the correct server. Never stop another worktree's server or override host or port.
+- Start with `npm run dev` only when the port is free. After `.env` or branch changes, stop this worktree's server with `npm run dev -- stop`, verify the port is free and restart. Stop temporary validation servers when finished.

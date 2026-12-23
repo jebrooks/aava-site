@@ -10,7 +10,7 @@ payments, gift cards, draft-order invoices, and orders. The production runtime t
   scheduled synchronization, runtime services, and GitHub/Vercel deployments.
 - [Content management](docs/content-management.md): where to edit content, Shopify metaobjects,
   when edits take effect, and how to verify them.
-- [Deployments and preview review](docs/deployments.md) covers PR previews,
+- [Deployments and preview review](docs/deployments.md) covers [worktree setup](docs/deployments.md#worktrees), PR previews,
   [catalog and link check labels](docs/deployments.md#pr-check-labels), production releases,
   environment variables for **both Preview and Production**, troubleshooting, and rollback.
 - [SHOPIFY.md](SHOPIFY.md): provisioning, integrations, imports, and catalog parity configuration.
@@ -25,17 +25,19 @@ payments, gift cards, draft-order invoices, and orders. The production runtime t
 
 ## Get started
 
-Prerequisite: Node.js 22.12 or newer.
+Use Node.js 22.12 or a later Node 22 release to match CI. Run `nvm use` if you use nvm.
 
 ```sh
 npm install
 npm run dev
 ```
 
-The local URL is fixed at `http://127.0.0.1:4330`.
-PR handoffs include matching local and Vercel page links. The local link follows the current
-checkout and needs the development server left running; see
-[local PR review and environment setup](docs/deployments.md#local-pr-review).
+The primary checkout serves `http://127.0.0.1:4330`. For changes, use a dedicated worktree.
+Run `npm run worktree:start -- codex/short-name` from an existing checkout and move into the
+directory it prints. Run `npm run --silent preview:url` there to see the assigned URL and
+`npm run dev` to start its preview. Reuse the branch name for follow-ups.
+See [worktrees and local review](docs/deployments.md#worktrees) for setup, cleanup and the
+Codex edit safeguard. Test this workflow with `npm run test:worktrees`.
 
 Run the production checks and Vercel build output with:
 
@@ -350,7 +352,7 @@ Every PR to `main` runs `npm run test:links` for link normalization and crawler 
 Add [`check links`](docs/deployments.md#when-to-check-links) for any link change to run the
 full internal crawl independently of `catalog test required`. A PR can carry both labels.
 
-Locally, run `npm run check:links -- http://127.0.0.1:4330` against the running development
+Locally, run `npm run check:links` from the PR worktree against its running development
 server. The crawler follows internal links in rendered HTML and reports broken pages,
 missing anchors and absolute internal URLs.
 

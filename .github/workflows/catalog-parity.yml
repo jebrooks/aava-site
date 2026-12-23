@@ -55,6 +55,9 @@ jobs:
       - name: Test relative links
         run: npm run test:links
 
+      - name: Test worktree setup and preview isolation
+        run: npm run test:worktrees
+
       - name: Build the site
         run: npm run build
 
@@ -166,5 +169,5 @@ jobs:
           server=$!
           trap 'kill -- "-$server" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry-connrefused --retry 30 --retry-delay 1 \
-            --max-time 60 --output /dev/null http://127.0.0.1:4330/
+            --max-time 60 --output /dev/null "$(npm run --silent preview:url)/"
           npm run check:links --silent | tee -a "$GITHUB_STEP_SUMMARY"
