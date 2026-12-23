@@ -5,7 +5,7 @@ interface Props { title: string; html: string; }
 const { title, html } = Astro.props;
 ---
 <BaseLayout title={title} description={`${title} for All ABoard VA tours and charcuterie orders.`}>
-  <PageHero image="/images/hero-experiences.webp" title={title} compact />
+  <PageHero image="/images/hero-experiences.webp" title={title} cropped />
   <section class="section">
     <div class="container--narrow">
       <p><a href="/terms-conditions">← All policies and waivers</a></p>
