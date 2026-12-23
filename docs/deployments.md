@@ -5,7 +5,7 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
 
 ## Pull requests and previews
 
-1. Create a branch, make the change, and run relevant local checks. `npm run build` runs Astro
+1. [Prepare a worktree](#worktrees), make the change, and run local checks. `npm run build` runs Astro
    checks and produces the Vercel build output.
 2. [Review both check labels](#pr-check-labels), push the branch and open a PR against
    `main`. Include each applicable label in `gh pr create` and confirm it appears on GitHub.
@@ -17,9 +17,10 @@ project is [aava-site](https://vercel.com/jebrooks-projects/aava-site).
 5. Verify the deployment commit matches the current PR head before testing. Add the preview URL,
    affected routes, and validation results to the PR handoff. Report the outcome of each
    labeled check, including the reason for any skip.
-6. Provide matching local review links from `http://127.0.0.1:4330`, with the development server
-   running from this worktree on the PR branch. Leave that server running for the owner's review.
-   Local review is a second option alongside the Vercel preview, not a replacement for its check.
+6. Provide matching [local review links](#local-pr-review) from the PR's own worktree.
+   Verify that checkout and leave its server running for review.
+7. After an authorized merge, [retire the local preview](#retiring-a-preview) and
+   [verify Production](#production-and-scheduled-work). Report both results.
 
 For a verified example of these links, see the [Vercel comment on PR #18](https://github.com/jebrooks/aava-site/pull/18#issuecomment-6899782748).
 Use each PR's current comment rather than copying that example's hostname for another change.
@@ -111,37 +112,168 @@ gh api --method DELETE 'repos/jebrooks/aava-site/issues/NUMBER/labels/check%20li
 Manually adding or removing a label starts a new run without a push. Wait for the latest
 run, including after a label change on the same commit.
 
+## Worktrees
+
+Give each independent PR one writable worktree and one editing chat. Multiple windows can
+review the same PR. Only the assigned editor should change files, install dependencies, run
+the server or commit. Read-only work needs no setup.
+
+### Starting a new change
+
+1. Check `git worktree list --porcelain`, `git status -sb` and the chat's attached workspaces.
+   Use Node 22 (`nvm use`). Prefer a [Codex Worktree](https://learn.chatgpt.com/docs/environments/git-worktrees)
+   based on `main`. For a new chat, select **Worktree** and **main** under the composer.
+   Codex normally starts with a detached HEAD. Leave the primary checkout and other chats alone.
+2. From that clean, detached worktree, run `npm run worktree:start -- codex/update-footer`.
+   The helper verifies the current `origin/main` and creates a fresh branch in place.
+   A registered checkout, local branch, remote branch or saved remote-tracking ref with that
+   name blocks start. Choose another name for unrelated work.
+3. If native creation is unavailable in the current chat, Codex can run
+   `npm run worktree:start -- codex/update-footer --local` from the primary checkout.
+   This creates `.worktrees/update-footer` inside the workspace. Git must ignore the folder.
+   Astro's watcher and TypeScript exclude the local checkout's own nested worktrees.
+4. Attach the printed directory to the chat using `attach_worktree` when available and
+   verify it is writable within this session. An attachment alone does not change sandbox
+   permissions. Run `git status -sb` and `git log -1 --oneline` there before editing.
+   Work, test and commit in that directory. Publish with `git push -u origin HEAD`.
+
+### Checking for interrupted sessions
+
+`worktree:start` runs a read-only check before creating a branch or checkout. Run
+`npm run worktree:status` from any checkout to repeat it without starting work.
+
+- Each row shows the branch or detached checkout, directory, local edits, editor assignment
+  and reserved port. Missing or prunable checkouts, locks, unfinished setup and duplicate
+  reservations deserve a closer look. A reserved port with a stopped preview is normal.
+- The report compares Node working directories and TCP listeners with Astro's recorded PID
+  and port. It checks matching servers with a short local request to `/robots.txt` and
+  verifies the linked worktree's response header. A mismatched listener, stale PID or
+  unresponsive preview needs investigation. Node processes without listeners can be tools
+  or builds. Their presence alone does not mean a session crashed.
+- When GitHub CLI is available, the check looks for the linked branches among the 100 most
+  recent PRs into `main`. Check GitHub directly for older PRs. An unavailable process
+  check or GitHub lookup leaves that part of the report incomplete.
+
+Warnings about other worktrees allow independent work to continue. Resolve warnings in
+the target checkout before starting there. If the shared port lock persists for five
+seconds, setup stops before creating a branch. Verify which command owns a lock before
+considering recovery.
+
+The report never allocates ports, stops servers, clears locks, transfers ownership or
+prunes worktrees. Confirm the previous editor has stopped, preserve unfinished changes and
+verify the PR head before [resuming](#resuming-an-open-pr) or [retiring](#retiring-a-preview)
+a checkout. Leave unrelated processes alone.
+
+### Resuming an open PR
+
+Use the exact head branch from GitHub. Run `npm run worktree:resume -- codex/update-footer`.
+The helper requires an open, same-repository PR into `main` and checks the live remote tip and
+any local tip against the PR commit. If they differ, inspect the history and preserve local
+commits. A closed PR or stale tracking ref cannot recreate a checkout.
+
+- **Same chat.** Resume the assigned worktree. If setup was interrupted before the first push,
+  run `npm run worktree:setup` there. This only refreshes the current editor's checkout.
+- **Another chat.** The current editor stops writing and runs `npm run worktree:handoff`
+  inside its checkout. Give the printed command to the receiving chat. It runs
+  `npm run worktree:resume -- codex/update-footer --handoff CODE`. Issuing another code
+  or accepting the handoff invalidates the previous code. Verify the existing files, branch,
+  commit and port, then attach the same directory to the receiving chat. Leave the preview up.
+  The previous chat can still review but must stop editing.
+- **No checkout.** Resume in a fresh detached Codex worktree at `origin/main` or the matching
+  PR head. If native creation is unavailable, append `--local` from the primary checkout.
+  Resume restores only the verified PR branch.
+- **Older checkout without an editor record.** Confirm the prior editor has stopped and the
+  checkout is the intended one before using `--handoff unclaimed`. This cannot override a
+  recorded editor. If the prior chat is unavailable, preserve the checkout and coordinate
+  recovery with the owner. Never clear another editor's record or guess a code.
+
+Editor records and operation locks live in Git metadata. Codex uses the chat ID. In a shell
+without a session ID, set `export AAVA_WORKTREE_OWNER="shell-$$"` once per terminal.
+These checks prevent accidental overlap. Other editors and arbitrary scripts can bypass them.
+For an interrupted operation, verify that no setup, resume, handoff or cleanup is running
+before removing the specific empty lock directory named in the error.
+
+### Dependencies and local settings
+
+Start and resume reserve a port and run `npm ci` on first setup or after a lockfile, Node ABI or
+processor architecture change. Stop that preview before reinstalling. Setup initializes
+a missing `.env` from the primary checkout when available. Only run
+setup on trusted code. The copy is private to your user, must be ignored by Git in both
+places, and is never overwritten or synchronized. Check for missing or stale settings before
+testing. Separate local servers can still share the same live Shopify and email services.
+
+### Codex edit safeguard
+
+Codex reads [AGENTS.md](../AGENTS.md) before starting work. The optional
+[project hook](../.codex/hooks.json) adds a check before patches, common direct shell writes
+and branch switches in the primary checkout or another editor’s worktree. After updating the primary checkout, review
+the definition, [guard](../.codex/guard-worktree.mjs) and [editor checks](../scripts/worktree-owner.mjs). Trust the project and hook
+through [Codex hook review](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+(`/hooks` in Codex CLI). Review again when the definition changes. Start a fresh session
+to pick up the guidance. Until trusted, the hook is skipped. Arbitrary scripts, dynamic
+shell commands and other editors can still change the primary checkout.
+
 ## Local PR review
 
-The local site runs with **`npm run dev`** at **`http://127.0.0.1:4330`**. It serves the files
-currently checked out in this worktree. A link such as `/booking` works on either host:
+Run `npm run --silent preview:url` inside the PR worktree. Port 4330 belongs to the primary
+checkout. Each linked checkout reserves an available loopback port starting at 4331.
+For example, two PRs can serve `http://127.0.0.1:4331/booking` and
+`http://127.0.0.1:4332/booking` simultaneously. These URLs work on this computer while the
+servers run. Each reflects local edits in its own directory. Each active preview uses
+its own Astro Node process. Creating a worktree reserves a port without starting a server.
 
-- Local: `http://127.0.0.1:4330/booking`
-- Vercel: the current PR's Preview hostname followed by `/booking`
+1. Check `lsof -nP -iTCP:PORT -sTCP:LISTEN` using the assigned port. If occupied, confirm
+   the process directory with `lsof -a -p PID -d cwd`. Reuse the server for this checkout.
+   Never stop an unrelated listener or override the port.
+2. If free, run `npm run dev`. After changes to `.env` or a branch change, stop this
+   checkout's server with `npm run dev -- stop`, confirm the port is free and restart.
+3. Check the affected routes, then share matching local and Vercel links and any configuration
+   gaps. Leave the PR server running for review. Stop temporary validation servers.
 
-Unlike Vercel's per-branch deployments, the single local URL is not a permanent preview of each
-PR. Switching branches changes what it serves, and uncommitted edits also appear locally. Confirm
-the branch and commit before review; do not switch away from unfinished work just to start a server.
-Local links work on this Mac while the server is running. The fixed `127.0.0.1` host does not expose
-the site to another computer or a phone.
+`npm run check:links` uses this worktree's running preview. `npm run check:catalog` can also
+start a temporary server. Both verify the checkout using a development response header.
+An explicit target (`SITE_CHECK_URL`, `CATALOG_PAGE_URL` or a URL argument) bypasses that
+identity check for intentional remote reviews. Astro serves pages and same-site APIs together.
 
-Use the existing worktree and one server:
+The reservation is stored in the worktree's Git metadata until removal. If another app
+takes the port while the server is stopped, resolve the conflict before restarting. For a
+stale allocation lock, verify no setup or preview command is allocating a port before
+removing the empty lock directory named in the error.
 
-1. Check the current checkout with `git status --short` and `git branch --show-current`.
-   Use `git log -1 --oneline` to confirm the commit. To review an older PR, save current work
-   before switching to its branch (for example, `gh pr checkout <number>`).
-2. Check port 4330 with `lsof -nP -iTCP:4330 -sTCP:LISTEN`. Reuse this project's server if it is
-   already running with the intended branch/configuration; do not start another instance.
-3. Start only with `npm run dev`. The project fixes host/port and enables strict-port behavior.
-4. After switching branches or changing `.env`, stop the existing project server with
-   `npm run dev -- stop`, confirm the port is free, then start it again with `npm run dev`.
-5. Open the affected local page and check that its data loads. Include that link, the Vercel
-   page link, the PR link, and any configuration gaps in the handoff. Leave the local server
-   running for this requested review; stop it when local review is no longer needed.
+### Retiring a preview
 
-There is no extra Node API server, database, or Shopify import to start. Astro runs both pages and
-same-site API routes. Use `npm run dev` for local review: this project's Vercel adapter does not
-provide a portable standalone server through `npm run preview` or `.vercel/output`.
+Codex runs cleanup as part of the merge, even if the Production deployment is still pending.
+If someone merges on GitHub, cleanup runs when Codex next handles that PR on this machine.
+GitHub cannot stop a local process by itself.
+
+1. Record the PR head branch, checkout and assigned port before merging. Confirm the merge
+   on GitHub. A queued merge or an open PR still needs its preview.
+2. From the primary checkout or another checkout with the helper, run
+   `npm run worktree:finish -- codex/update-footer` using the actual head branch.
+   If only the PR has the helper, run `node /path/to/pr/scripts/worktree.mjs finish codex/update-footer`
+   from the primary checkout.
+3. Verify the listener is gone with `lsof -nP -iTCP:PORT -sTCP:LISTEN`. Confirm the checkout
+   is absent from `git worktree list` and the merged branch is absent from
+   `git branch --list codex/update-footer`. Report any remaining resources.
+
+The helper uses GitHub CLI to match the latest PR into `main` with the local branch and
+commit. It checks Astro's recorded PID, URL, preview identity, working directory and listening
+port before sending that process `SIGTERM`. It waits for exit and a free port before removing
+the clean worktree and releasing its port reservation. Only a confirmed merge deletes the
+matching local branch. Closing without merging keeps that branch. Remote branches are untouched.
+
+An unknown listener, mismatched PR or locked checkout blocks cleanup. Local edits, untracked
+files and private files outside generated directories block removal even after the preview
+stops. An unchanged copy of the primary `.env` is safe to remove. Preserve changes or exports
+before retrying. Never force worktree removal or stop another checkout's server.
+
+The helper removes only its own `.worktrees/` checkout or the matching legacy sibling
+created by an earlier version. For Codex-managed worktrees it stops the verified process
+and reports that app cleanup remains. Use the app's worktree controls for the clean,
+unused checkout. After confirming removal, delete the merged local branch only if its tip
+still matches the PR head. Verify both results before reporting cleanup complete.
+If another editor owns the checkout, obtain a handoff from that window. For an already
+merged or closed PR, use its code with `worktree:finish -- codex/update-footer --handoff CODE`.
 
 ### Local environment coverage
 
@@ -226,7 +358,7 @@ for any future service-area change. See [tax maintenance](virginia-tax-maintenan
 | Vercel GitHub integration | Build and host previews; deploy the production branch |
 | [PR checks](../.github/workflows/catalog-parity.yml) | Tests and build on all PRs targeting `main`. [Separate labels](#pr-check-labels) select catalog tests and the full internal crawl. Manual runs and merge groups run all three checks. |
 | `vercel.json` | Redirects and production cron schedules |
-| `astro.config.mjs` | Server-rendered Astro with the Vercel adapter and fixed local development address |
+| `astro.config.mjs` | Server-rendered Astro with the Vercel adapter and a strict local port per worktree |
 
 The catalog comparison and link crawl use the GitHub Actions credentials described in
 [SHOPIFY.md](../SHOPIFY.md#github-catalog-parity-gate). Vercel handles deployment.

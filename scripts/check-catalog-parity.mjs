@@ -4,10 +4,11 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { previewOrigin, verifyPreview } from './preview-port.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
-const DEFAULT_PAGE_URL = 'http://127.0.0.1:4330/charcuterie-menu';
+const explicitPageUrl = process.argv[2] || process.env.CATALOG_PAGE_URL;
 const PAGE_TIMEOUT_MS = 90_000;
 const POLL_INTERVAL_MS = 1_000;
 
@@ -116,7 +117,8 @@ function startLocalServer() {
   const astroCli = fileURLToPath(new URL('../node_modules/astro/bin/astro.mjs', import.meta.url));
   const server = spawn(process.execPath, [astroCli, 'dev'], {
     cwd: process.cwd(),
-    env: process.env,
+    // This child is already the background server. Prevent Astro from detaching a second process.
+    env: { ...process.env, ASTRO_DEV_BACKGROUND: '1', ASTRO_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
@@ -138,13 +140,15 @@ async function fetchRenderedCatalog(pageUrl, server) {
       throw new Error(`The Astro server exited before the check ran.\n${server.getCapturedOutput()}`);
     }
 
+    let response;
     try {
-      const response = await fetch(pageUrl, { signal: AbortSignal.timeout(30_000) });
-      if (response.ok) return response.text();
-      lastError = `The catalog returned HTTP ${response.status}.`;
+      response = await fetch(pageUrl, { signal: AbortSignal.timeout(30_000) });
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
     }
+    if (response && !explicitPageUrl) verifyPreview(response);
+    if (response?.ok) return response.text();
+    if (response) lastError = `The catalog returned HTTP ${response.status}.`;
     await delay(POLL_INTERVAL_MS);
   }
 
@@ -196,12 +200,15 @@ async function writeSummary(message) {
 }
 
 async function main() {
-  const pageUrl = new URL(process.env.CATALOG_PAGE_URL || DEFAULT_PAGE_URL);
+  const pageUrl = new URL(explicitPageUrl || `${previewOrigin()}/charcuterie-menu`);
   let server;
 
   try {
     const shopifyHandles = await listShopifyProductHandles();
     if (isLoopback(pageUrl) && !(await isPortOpen(pageUrl))) {
+      if (explicitPageUrl && pageUrl.port !== new URL(previewOrigin()).port) {
+        throw new Error(`No server is listening at ${pageUrl.origin}.`);
+      }
       server = startLocalServer();
     }
 
