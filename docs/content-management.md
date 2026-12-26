@@ -197,7 +197,9 @@ a time in the select box. Available dates load automatically, without a Check da
 a ZIP code lookup. The ZIP code is still required and validated when saving and at checkout.
 Only dates with eligible windows can be selected; closures, insufficient
 notice, and dates outside the horizon are disabled. The time list contains only the selected
-date’s windows. Choosing a time saves the window automatically; there is no reservation button.
+date’s windows. Customers can enter their ZIP code before or after choosing a time. If they
+choose a time first, the cart keeps it selected and asks for the missing ZIP code. The window
+saves automatically once the customer has chosen a time and the ZIP is validated.
 The calendar and time selector stay open after saving so the page does not collapse and move
 the customer's viewport. Customers can choose another date/time directly; reopening the cart
 shows the saved summary with a **Change delivery window** button.

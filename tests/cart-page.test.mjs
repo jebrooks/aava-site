@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cartPageState, quantityPreview } from '../src/lib/cart-page.ts';
+import { cartPageState, deliveryCheckoutPrompt, quantityPreview } from '../src/lib/cart-page.ts';
 import { createDeliveryZipCheck, deliveryZip, initialDeliveryZip, rememberMenuZip } from '../src/lib/delivery-zip.ts';
+
+test('a selected time prompts only for the missing ZIP until the window can be saved', () => {
+  for (const editingSavedWindow of [false, true]) {
+    const selection = { timeSelected: true, editingSavedWindow };
+    assert.equal(deliveryCheckoutPrompt({ ...selection, validZip: false }), 'Enter your delivery ZIP code before checkout.');
+    assert.equal(deliveryCheckoutPrompt({ ...selection, validZip: true }), '');
+  }
+});
+
+test('resetting the time restores the window prompt and preserves the saved-window option', () => {
+  const selection = { timeSelected: false, editingSavedWindow: false };
+  assert.equal(deliveryCheckoutPrompt({ ...selection, validZip: false }), 'Enter your delivery ZIP code and choose a delivery window before checkout.');
+  assert.equal(deliveryCheckoutPrompt({ ...selection, validZip: true }), 'Choose a delivery window before checkout.');
+  assert.match(deliveryCheckoutPrompt({ ...selection, validZip: true, editingSavedWindow: true }), /keep your saved window/i);
+});
 
 test('ZIP feedback waits for five digits and ignores stale responses after edits', async () => {
   const message = { textContent: '' };

@@ -2,6 +2,18 @@ import type { CartLine, Money, ShopifyCart } from './shopify/types';
 
 export type CartUpdate = 'load' | 'line' | 'delivery' | 'checkout';
 
+export function deliveryCheckoutPrompt({ timeSelected, validZip, editingSavedWindow }: {
+  timeSelected: boolean;
+  validZip: boolean;
+  editingSavedWindow: boolean;
+}) {
+  if (timeSelected) return validZip ? '' : 'Enter your delivery ZIP code before checkout.';
+  if (editingSavedWindow) return 'Choose a delivery window or keep your saved window before checkout.';
+  return validZip
+    ? 'Choose a delivery window before checkout.'
+    : 'Enter your delivery ZIP code and choose a delivery window before checkout.';
+}
+
 export function cartPageState(cart: ShopifyCart, update: CartUpdate) {
   const lines = cart.lines.nodes.filter(line => !line.merchandise.product.handle.startsWith('delivery-slot-'));
   const needsDelivery = lines.some(line => line.merchandise.requiresShipping);
