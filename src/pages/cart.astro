@@ -71,7 +71,7 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
   import { PRODUCT_IMAGE_SIZES, responsiveProductImage } from '../lib/product-image';
   import { deliveryCalendarMonth } from '../lib/delivery-calendar';
   import { createDeliveryZipCheck, initialDeliveryZip, rememberMenuZip } from '../lib/delivery-zip';
-  import { cartPageState, quantityPreview, type CartUpdate } from '../lib/cart-page';
+  import { cartPageState, deliveryCheckoutPrompt, quantityPreview, type CartUpdate } from '../lib/cart-page';
   import { CART_ID_KEY, CART_COUNT_KEY, CART_CHECKOUT_KEY, customerCartQuantity, isMissingCartResponse, loadStoredCart, markCartCheckout } from '../lib/cart-session';
 
   const linesRoot = document.querySelector<HTMLElement>('[data-cart-lines]');
@@ -102,13 +102,24 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
   let editingSavedWindow = false;
   let saveAttempt = 0;
 
+  function updateDeliveryPrompt() {
+    if (!cartStatus || !zipInput) return;
+    const prompt = deliveryCheckoutPrompt({
+      timeSelected: Boolean(slotSelect?.value),
+      validZip: zipInput.validity.valid,
+      editingSavedWindow,
+    });
+    if (cartStatus.textContent !== prompt) cartStatus.textContent = prompt;
+  }
+
   function beginDeliveryEdit() {
-    if (editingSavedWindow || !currentCart || !changeDelivery || !cartPageState(currentCart, 'load').hasSavedWindow) return;
-    editingSavedWindow = true;
-    changeDelivery.hidden = false;
-    changeDelivery.textContent = 'Keep saved window';
-    if (checkout) checkout.disabled = true;
-    if (cartStatus) cartStatus.textContent = 'Choose a delivery window or keep your saved window before checkout.';
+    if (!editingSavedWindow && currentCart && changeDelivery && cartPageState(currentCart, 'load').hasSavedWindow) {
+      editingSavedWindow = true;
+      changeDelivery.hidden = false;
+      changeDelivery.textContent = 'Keep saved window';
+      if (checkout) checkout.disabled = true;
+    }
+    updateDeliveryPrompt();
   }
 
   function renderDeliveryCalendar() {
@@ -134,10 +145,10 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
         button.setAttribute('aria-pressed', String(day.selected));
         button.setAttribute('aria-label', `${day.date} — ${day.available ? 'delivery available' : 'unavailable'}`);
         button.addEventListener('click', () => {
-          beginDeliveryEdit();
           selectedDate = day.date;
           renderDeliveryCalendar();
           renderDeliveryTimes();
+          beginDeliveryEdit();
           deliveryDays.querySelector<HTMLButtonElement>(`[data-date="${day.date}"]`)?.focus();
         });
         cell.append(button);
@@ -422,11 +433,9 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
       checkout.textContent = openingCheckout ? 'Opening secure checkout…' : locked ? 'Resume checkout' : 'Continue to secure checkout';
       checkout.disabled = checkoutDisabled || editingSavedWindow;
     }
-    if (editingSavedWindow) return;
+    if (editingSavedWindow || (needsDelivery && !hasSavedWindow)) return updateDeliveryPrompt();
     if (cartStatus) cartStatus.textContent = openingCheckout
       ? 'Opening secure checkout…'
-      : customerLines.length && needsDelivery && !hasSavedWindow
-      ? 'Choose a delivery window before checkout.'
       : locked && customerLines.length
         ? 'Your checkout is ready to resume. Your saved delivery window will be checked again before continuing.'
         : hasSavedWindow && needsDelivery
@@ -446,6 +455,7 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
       changeDelivery.textContent = 'Change delivery window';
     }
     if (view !== 'editing') {
+      if (slotSelect) slotSelect.value = '';
       if (slotField) slotField.hidden = true;
       if (deliveryCalendar) deliveryCalendar.hidden = true;
       if (deliveryStatus) deliveryStatus.textContent = '';
@@ -499,7 +509,6 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
 
   async function loadDeliveryCalendar() {
     zipResult = zipChecker.check(zipInput?.value || '');
-    if (slotSelect) slotSelect.value = '';
     if (deliveryStatus) deliveryStatus.textContent = 'Loading available delivery dates…';
     if (slotField) slotField.hidden = true;
     if (deliveryCalendar) deliveryCalendar.hidden = true;
@@ -535,7 +544,9 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
   async function saveDeliveryWindow() {
     if (savingDelivery || !currentCart?.id || !slotSelect?.value || slotSelect.disabled) return;
     if (!zipInput?.validity.valid) {
-      if (deliveryStatus) deliveryStatus.textContent = 'Enter your delivery ZIP code to save this window.';
+      if (deliveryStatus) deliveryStatus.textContent = zipInput?.validity.valueMissing
+        ? 'We’ll save this time once we confirm your ZIP code.'
+        : 'Enter a 5-digit ZIP code or ZIP+4.';
       return;
     }
     // Keep line edits from replacing the cart while a selected time awaits the ZIP.
@@ -546,7 +557,14 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
     const check = zipResult;
     const status = await check;
     if (attempt !== saveAttempt) return;
-    if (check !== zipResult || deliveryForm?.hidden || !slotSelect.value || status === 'outside' || status === 'no-times') {
+    if (check !== zipResult || deliveryForm?.hidden || !slotSelect.value) {
+      if (linesRoot) linesRoot.inert = false;
+      return;
+    }
+    if (status === 'outside' || status === 'no-times') {
+      if (deliveryStatus) deliveryStatus.textContent = status === 'outside'
+        ? 'Enter a ZIP code in our delivery area to save this time.'
+        : 'No delivery times are available for this ZIP code right now.';
       if (linesRoot) linesRoot.inert = false;
       return;
     }
@@ -572,6 +590,7 @@ import DeliveryZipResult from '../components/DeliveryZipResult.astro';
     } catch (error) {
       if (deliveryStatus) deliveryStatus.textContent = error instanceof Error ? error.message : 'Delivery selection failed.';
       slotSelect.value = '';
+      updateDeliveryPrompt();
       if (checkout) checkout.disabled = checkoutWasDisabled;
     } finally {
       savingDelivery = false;
