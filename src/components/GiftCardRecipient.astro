@@ -69,6 +69,8 @@ import { GIFT_CARD_MESSAGE_LIMIT, GIFT_CARD_NAME_LIMIT } from '../lib/gift-card'
   .gift-card-recipient__fields[hidden] { display: none; }
   .gift-card-recipient__fields legend { font-size: 0.85rem; font-weight: 700; padding-inline: 0.4rem; }
   .gift-card-recipient__fields input { width: 100%; max-width: 100%; }
+  /* Let the native date picker fit its grid cell even with larger text. */
+  .gift-card-recipient__fields input[type="date"] { min-width: 0; width: auto; justify-self: stretch; }
   .gift-card-recipient__fields textarea { width: 100%; padding: 0.82rem 0.9rem; color: var(--ink); background: #fdfdfb; border: 1px solid rgba(51, 47, 48, 0.28); border-radius: 7px; resize: vertical; font: inherit; }
   .gift-card-recipient__fields small { font-weight: 400; }
 </style>

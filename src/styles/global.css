@@ -1731,7 +1731,6 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 
 .gift-price-guide thead th:last-child {
   text-align: right;
-  white-space: nowrap;
 }
 
 .gift-price-guide tbody th {
