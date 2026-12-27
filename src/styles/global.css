@@ -1468,14 +1468,22 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
   .nav-expand { display: none; }
 
   .nav-options {
+    --indent: 1rem;
     gap: 0.5rem;
-    padding-left: 1rem;
+    padding-left: var(--indent);
     border-left: 1px solid var(--oat);
   }
 
   .primary-nav .nav-options a {
     font-size: 1.2rem;
     color: var(--burgundy);
+  }
+
+  /* Align the current subpage marker with the mobile menu border. */
+  .primary-nav .nav-options a::after {
+    inset: 0.25rem auto 0.25rem calc(-1px - var(--indent));
+    width: 2px;
+    height: auto;
   }
 
   .cart-link {
