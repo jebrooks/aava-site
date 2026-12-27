@@ -8,6 +8,7 @@ const staticPaths = [
   '/',
   '/experiences',
   '/charcuterie',
+  '/grazing-boards',
   '/charcuterie-menu',
   '/charcuterie-menu/build-your-own',
   '/custom-board-request',

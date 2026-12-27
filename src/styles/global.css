@@ -1333,13 +1333,22 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
 
 }
 
-@media (859px < width < 920px) {
+@media (859px < width < 1040px) {
+  .brand {
+    width: 126px;
+  }
+
   .primary-nav {
     gap: 1.5rem;
   }
 
   .primary-nav ul {
-    gap: 0.875rem;
+    gap: clamp(0.875rem, 6vw - 2.375rem, 1.5rem);
+  }
+
+  .primary-nav a {
+    font-size: clamp(0.75rem, 1.4vw, 0.82rem);
+    letter-spacing: 0.08em;
   }
 }
 
@@ -1411,6 +1420,12 @@ body:has(#main-content > .page-hero:first-child) .site-header:not([data-scrolled
     font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
+  }
+
+  .primary-nav ul a::after {
+    inset: 0.35rem auto 0.35rem -1rem;
+    width: 2px;
+    height: auto;
   }
 
   .cart-link {

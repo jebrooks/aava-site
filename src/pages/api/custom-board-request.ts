@@ -81,6 +81,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!zip) throw new ShopifyApiError('Enter a valid five-digit ZIP code.', 400);
 
     const submission: CustomBoardRequest = {
+      grazing: body.board === 'grazing',
       name: requiredText(body.name, 'Name', 120),
       email,
       phone: requiredText(body.phone, 'Phone', 40),

@@ -2,23 +2,31 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { randomUUID } from 'node:crypto';
 import { site } from '../data/site';
+
+const grazing = Astro.url.searchParams.get('board') === 'grazing';
 ---
 
 <BaseLayout
-  title="Request a Custom Charcuterie Board"
-  description="Tell All ABoard VA about your gathering and receive a custom charcuterie quote and secure invoice."
+  activeNavHref={grazing ? '/grazing-boards' : '/charcuterie'}
+  title={grazing ? 'Request a Charcuterie Catering Quote' : 'Request a Custom Charcuterie Board'}
+  description={grazing
+    ? 'Request a charcuterie catering quote for your event. Share your date, guest count and preferences for a custom grazing board.'
+    : 'Tell All ABoard VA about your gathering and receive a custom charcuterie quote and secure invoice.'}
   image="/images/hero-charcuterie.webp"
 >
   <section class="section custom-request-page">
     <div class="container--narrow">
       <div class="section-heading">
         <p class="eyebrow">Designed for your gathering</p>
-        <h1>Request a custom board</h1>
-        <p class="lede">Email us the details of your gathering. We’ll confirm availability, your delivery window, and pricing before sending a secure Shopify invoice.</p>
+        <h1>{grazing ? 'Request a catering quote' : 'Request a custom board'}</h1>
+        <p class="lede">{grazing
+          ? 'Tell us about your event and what you’d like on your grazing boards. We’ll follow up with availability, delivery options and pricing.'
+          : 'Email us the details of your gathering. We’ll confirm availability, your delivery window, and pricing before sending a secure Shopify invoice.'}</p>
       </div>
 
       <form class="request-form" data-custom-request-form>
         <input type="hidden" name="submissionId" value={randomUUID()} />
+        {grazing && <input type="hidden" name="board" value="grazing" />}
         <div class="form-grid">
           <label><span>Name</span><input name="name" autocomplete="name" required maxlength="120" /></label>
           <label><span>Email</span><input name="email" type="email" autocomplete="email" required maxlength="254" /></label>

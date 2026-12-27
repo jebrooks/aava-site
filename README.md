@@ -114,11 +114,12 @@ src/
 
 ## Current migration boundary
 
-The homepage and the five primary content routes are local:
+Astro serves the homepage and these primary content routes.
 
 - `/`
 - `/experiences`
 - `/charcuterie`
+- `/grazing-boards` ([adding event photos](docs/content-management.md#grazing-board-photos))
 - `/experience-guide`
 - `/about`
 - `/contact`

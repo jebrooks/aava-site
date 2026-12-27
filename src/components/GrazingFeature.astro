@@ -1,0 +1,35 @@
+---
+import Button from './Button.astro';
+import { grazingFeature as photo } from '../data/grazing-boards';
+
+interface Props {
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+---
+
+<section class="section" id="grazing-boards" aria-labelledby="grazing-title">
+  <div class:list={['container', 'split', { 'split--reverse': !home }]}>
+    <div class="split__media">
+      <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" />
+    </div>
+    <div class="split__content">
+      <p class="eyebrow">For parties of up to 100 guests</p>
+      <h2 id="grazing-title">{home ? 'Charcuterie Catering for Events' : 'Grazing Boards & Event Catering'}</h2>
+      <p class="lede">
+        {home
+          ? 'Give your guests a place to gather. Our custom grazing boards bring together artisan cheeses, cured meats, fresh fruit and seasonal favorites.'
+          : 'Planning a shower, a birthday or a company gathering? We’ll design a grazing board around your guests’ tastes and help you decide how much to serve.'}
+      </p>
+      <Button href="/grazing-boards">Explore event catering</Button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .split__media img {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+</style>

@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Button from '../components/Button.astro';
+import GrazingGallery from '../components/GrazingGallery.astro';
+import { grazingHero, hasEventPhotos } from '../data/grazing-boards';
+
+const quote = '/custom-board-request?board=grazing';
+---
+
+<BaseLayout
+  title="Charcuterie Catering in Northern Virginia"
+  description="Plan your event with All ABoard VA’s charcuterie catering in Northern Virginia. We specialize in custom grazing boards for parties of up to 100 guests."
+  image={grazingHero}
+  preloadHeroImage={grazingHero}
+>
+  <PageHero
+    image={grazingHero}
+    eyebrow="Northern Virginia"
+    title="Charcuterie Catering"
+    cropped
+    description="Custom grazing boards are our specialty. We’ve created spreads for parties of up to 100 guests."
+  >
+    <div class="button-row">
+      <Button href={quote} variant="light">Request a catering quote</Button>
+      <a class="gallery-link" href="#gallery">View photos <span aria-hidden="true">↓</span></a>
+    </div>
+  </PageHero>
+
+  <section class="section" id="gallery" aria-labelledby="gallery-title">
+    <div class="container">
+      <div class="section-heading">
+        <p class="eyebrow">{hasEventPhotos ? 'From our clients’ celebrations' : 'From our charcuterie menu'}</p>
+        <h2 id="gallery-title">{hasEventPhotos ? 'Our Grazing Boards' : 'What goes on a grazing board?'}</h2>
+        <p class="lede">
+          {hasEventPhotos
+            ? 'See a pairing you love or a detail that would suit your celebration? Mention it when you request a quote.'
+            : 'From hand-folded salami roses to figs and fresh berries, these individual boards show some of the flavors and details we can include in your spread.'}
+        </p>
+      </div>
+      <GrazingGallery />
+    </div>
+  </section>
+
+  <section class="section section--burgundy home-gift" aria-labelledby="quote-title">
+    <div class="container home-gift__inner">
+      <p class="eyebrow eyebrow--light">Custom grazing boards</p>
+      <h2 id="quote-title">What are you celebrating?</h2>
+      <p class="lede">
+        Tell us when and where you’re gathering, how many people you’re expecting and what
+        your guests love to eat. Include any dietary needs. We’ll follow up with availability,
+        delivery options and a custom quote.
+      </p>
+      <Button href={quote} variant="light">Request a catering quote</Button>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  :global(.page-hero__overlay) {
+    background: linear-gradient(rgba(27, 15, 18, 0.56), rgba(27, 15, 18, 0.44));
+  }
+
+  .gallery-link {
+    color: white;
+    font-weight: 650;
+    padding: 0.7rem;
+    text-underline-offset: 0.3em;
+  }
+</style>

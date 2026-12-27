@@ -14,6 +14,7 @@ Repository changes go through the [PR and deployment workflow](deployments.md).
 | Business closures for both tours and delivery | Shopify → Content → Metaobjects → Blackout dates → Business blackout dates | No; availability checks use the list directly; catalog reconciliation follows |
 | Products, descriptions, product images, variants, prices, inventory | Shopify → Products; charcuterie collection and Headless publication | No; verify storefront visibility |
 | Signature Boards section membership and order | Shopify → Products, tag `category:signature-boards`; order follows Charcuterie | No; keep products in Charcuterie and Headless |
+| Grazing board event photos and captions | [Grazing board photos](#grazing-board-photos) in `src/assets/grazing-boards/` | Yes |
 | Serving counts | Shopify product/variant `custom.serving_count`; see Serving sizes below | No |
 | Ingredients, allergens, dietary labels, preparation hours | Shopify product metafields under `custom` | No |
 | Order confirmation and staff new-order email templates | Shopify → Settings → Notifications | No; verify actual received emails |
@@ -37,7 +38,10 @@ content. It becomes solid after scrolling or while the mobile menu is open. Page
 leading image hero retain the solid header. Below 860px the cart icon stays to the right of
 the menu button, with an item count when the cart has items. Only the navigation links
 collapse into the menu. Tapping the dimmed background or pressing Escape closes the menu
-and returns focus to the menu button. Maintain the header in `Header.astro` and `src/styles/global.css`.
+and returns focus to the menu button. Charcuterie and Catering are separate top-level links
+on desktop and mobile. Charcuterie leads to the boards overview and its menu links.
+Catering opens `/grazing-boards` and remains active on the catering quote form.
+Maintain the links in `src/data/site.ts` and the header in `Header.astro` and `src/styles/global.css`.
 Announcements remain managed in Shopify.
 
 The footer matches the original Squarespace site's light background and Explore, Follow us,
@@ -90,6 +94,30 @@ the same optimization before deployment; review its changes before committing. H
 the driver-side bus photo used as a hero, the Quick Pick photo, and Shopify catalog images are
 outside this static-image resize recipe. Keep image width/height attributes aligned with the
 generated dimensions, and review desktop/mobile layouts after replacing an image.
+
+## Grazing board photos
+
+The homepage, Charcuterie page, menu, navigation, footer and FAQ link to the charcuterie
+catering page at `/grazing-boards`. It features custom grazing boards as the specialty.
+These event photos belong to the website. Shopify still owns catalog photos.
+
+1. Put up to six photos in `src/assets/grazing-boards/` beside `captions.json`. Name them
+   `1.webp`, `2.webp`, and so on through `6.webp`. Lowercase `.jpg`, `.jpeg` and `.png` also work.
+   Use one file per number. Prepare web-sized copies and keep the originals separately.
+2. Use a wide shot of the full spread for number 1. The first available photo also fills the
+   page banner, social preview, homepage and Charcuterie feature. Keep the important details
+   near the center so they survive cropping. Use the other slots for different events and close-ups.
+3. Edit the matching number in `captions.json`. Describe the image in `alt` for screen readers.
+   Use `caption` for a short occasion and confirmed guest count, or leave it blank. Only publish
+   photos and event details you have permission to share.
+4. Review the PR preview on a phone and desktop. Check the banner, both features and the
+   enlarged photos, then merge to publish. A change to the files requires a deployment.
+
+Photos appear in number order. Empty slots are skipped, so five photos work without a sixth.
+With no numbered files, the gallery shows labeled examples from the charcuterie menu.
+Adding the first event photo replaces all of those examples. The selection lives in
+`src/data/grazing-boards.ts`, the layout in `GrazingGallery.astro` and `GrazingFeature.astro`,
+and the page copy in `src/pages/grazing-boards.astro`.
 
 ## Catalog images
 
@@ -409,6 +437,11 @@ source control for recovery. Verify catalog cards, product choices, cart, gift g
 board choices after cleanup. `npm run test:cart` and `npm run test:booking` cover this behavior.
 
 ## Custom-board requests
+
+The quote buttons on `/grazing-boards` open `/custom-board-request?board=grazing`. The page
+invites the customer to request a catering quote. Staff see **Grazing board request** in the
+subject and message, and the optional Sidekick data includes the board type. The customer's
+occasion and notes stay separate. The regular link still opens the general custom request form.
 
 The public `/custom-board-request` form emails `allaboardva.tours.charcuterie@gmail.com` through
 Resend. Its recipient is server-owned business configuration in `src/data/site.ts`; the request

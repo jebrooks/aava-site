@@ -12,6 +12,7 @@ export const site = {
   nav: [
     { href: '/experiences', label: 'Experiences' },
     { href: '/charcuterie', label: 'Charcuterie' },
+    { href: '/grazing-boards', label: 'Catering' },
     { href: '/gift-certificates', label: 'Gift\u00a0Cards' },
     { href: '/about', label: 'About' },
     { href: '/contact', label: 'Contact' },

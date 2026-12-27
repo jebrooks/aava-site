@@ -73,6 +73,7 @@ test('custom-board submissions verify visitors before emailing staff', async (t)
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, reference: '12345678-1234-4123-8123-123456789abc' });
     assert.equal(state.emails.length, 1);
+    assert.equal(state.emails[0].submission.grazing, false);
     assert.equal(state.checks[0].advancedOptions.checkLevel, 'basic');
     assert.equal(state.checks[0].advancedOptions.headers.origin, 'https://example.com');
   });
@@ -136,5 +137,15 @@ test('custom-board submissions verify visitors before emailing staff', async (t)
     assert.equal((await submit({}, undefined, '192.0.2.200')).status, 429);
     assert.equal(state.checks.length, checksBefore + 5);
     assert.equal(state.emails.length, 1);
+  });
+
+  await t.test('only the grazing marker identifies a grazing board, preserving event details', async () => {
+    for (const board of ['grazing', 'other']) {
+      const details = { theme: 'Birthday', notes: 'Before dinner', guestCount: 100 };
+      assert.equal((await submit({ board, ...details })).status, 200);
+      const { submission } = state.emails.at(-1);
+      assert.equal(submission.grazing, board === 'grazing');
+      for (const [key, value] of Object.entries(details)) assert.equal(submission[key], value);
+    }
   });
 });
