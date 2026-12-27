@@ -39,7 +39,7 @@ leading image hero retain the solid header. Below 860px the cart icon stays to t
 the menu button, with an item count when the cart has items. Only the navigation links
 collapse into the menu. Tapping the dimmed background or pressing Escape closes the menu
 and returns focus to the menu button. The arrow beside Charcuterie opens Shop the menu and
-Grazing Boards on desktop. Both links appear directly under Charcuterie in the mobile menu.
+Event Catering on desktop. Both links appear directly under Charcuterie in the mobile menu.
 Maintain the links in `src/data/site.ts` and the header in `Header.astro` and `src/styles/global.css`.
 Announcements remain managed in Shopify.
 
@@ -96,8 +96,9 @@ generated dimensions, and review desktop/mobile layouts after replacing an image
 
 ## Grazing board photos
 
-The homepage and Charcuterie feature, the menu invitation, the navigation and the footer link
-to `/grazing-boards`. These event photos belong to the website. Shopify still owns catalog photos.
+The homepage, Charcuterie page, menu, navigation, footer and FAQ link to the charcuterie
+catering page at `/grazing-boards`. It features custom grazing boards as the specialty.
+These event photos belong to the website. Shopify still owns catalog photos.
 
 1. Put up to six photos in `src/assets/grazing-boards/` beside `captions.json`. Name them
    `1.webp`, `2.webp`, and so on through `6.webp`. Lowercase `.jpg`, `.jpeg` and `.png` also work.
@@ -437,7 +438,7 @@ board choices after cleanup. `npm run test:cart` and `npm run test:booking` cove
 ## Custom-board requests
 
 The quote buttons on `/grazing-boards` open `/custom-board-request?board=grazing`. The page
-identifies the inquiry as a grazing board quote. Staff see **Grazing board request** in the
+invites the customer to request a catering quote. Staff see **Grazing board request** in the
 subject and message, and the optional Sidekick data includes the board type. The customer's
 occasion and notes stay separate. The regular link still opens the general custom request form.
 

@@ -15,7 +15,7 @@ export const site = {
       href: '/charcuterie', label: 'Charcuterie',
       links: [
         { href: '/charcuterie-menu', label: 'Shop the menu' },
-        { href: '/grazing-boards', label: 'Grazing Boards' },
+        { href: '/grazing-boards', label: 'Event Catering' },
       ],
     },
     { href: '/gift-certificates', label: 'Gift\u00a0Cards' },

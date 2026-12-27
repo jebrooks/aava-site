@@ -9,20 +9,20 @@ const quote = '/custom-board-request?board=grazing';
 ---
 
 <BaseLayout
-  title="Grazing Boards for Parties in Northern Virginia"
-  description="Custom grazing boards for celebrations in Northern Virginia. We’ve created spreads for parties of up to 100 guests. Tell us about your event for a custom quote."
+  title="Charcuterie Catering in Northern Virginia"
+  description="Plan your event with All ABoard VA’s charcuterie catering in Northern Virginia. We specialize in custom grazing boards for parties of up to 100 guests."
   image={grazingHero}
   preloadHeroImage={grazingHero}
 >
   <PageHero
     image={grazingHero}
     eyebrow="Northern Virginia"
-    title="Grazing Boards"
+    title="Charcuterie Catering for Events"
     cropped
-    description="We’ve created grazing boards for parties of up to 100 guests. Let’s plan a spread for your celebration."
+    description="Custom grazing boards are our specialty. We’ve created spreads for parties of up to 100 guests."
   >
     <div class="button-row">
-      <Button href={quote} variant="light">Request a custom quote</Button>
+      <Button href={quote} variant="light">Request a catering quote</Button>
       <a class="gallery-link" href="#gallery">View photos <span aria-hidden="true">↓</span></a>
     </div>
   </PageHero>
@@ -30,12 +30,12 @@ const quote = '/custom-board-request?board=grazing';
   <section class="section" id="gallery" aria-labelledby="gallery-title">
     <div class="container">
       <div class="section-heading">
-        <p class="eyebrow">{hasEventPhotos ? 'From our gatherings' : 'From our charcuterie menu'}</p>
-        <h2 id="gallery-title">{hasEventPhotos ? 'Grazing boards we’ve created' : 'A taste of our boards'}</h2>
+        <p class="eyebrow">{hasEventPhotos ? 'From our clients’ celebrations' : 'From our charcuterie menu'}</p>
+        <h2 id="gallery-title">{hasEventPhotos ? 'Our Grazing Boards' : 'What goes on a grazing board?'}</h2>
         <p class="lede">
           {hasEventPhotos
-            ? 'Take a closer look at some of our clients’ celebrations. If a detail catches your eye, tell us about it when you request a quote.'
-            : 'These individual boards give you a feel for the flavors and details we bring to a larger spread, from hand-folded salami roses to figs and fresh berries.'}
+            ? 'See a pairing you love or a detail that would suit your celebration? Mention it when you request a quote.'
+            : 'From hand-folded salami roses to figs and fresh berries, these individual boards show some of the flavors and details we can include in your spread.'}
         </p>
       </div>
       <GrazingGallery />
@@ -51,7 +51,7 @@ const quote = '/custom-board-request?board=grazing';
         your guests love to eat. Include any dietary needs. We’ll follow up with availability,
         delivery options and a custom quote.
       </p>
-      <Button href={quote} variant="light">Request a custom quote</Button>
+      <Button href={quote} variant="light">Request a catering quote</Button>
     </div>
   </section>
 </BaseLayout>
