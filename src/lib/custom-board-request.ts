@@ -1,6 +1,7 @@
 import { site } from '../data/site';
 
 export interface CustomBoardRequest {
+  grazing: boolean;
   name: string;
   email: string;
   phone: string;
@@ -43,6 +44,7 @@ export async function sendCustomBoardRequest(request: CustomBoardRequest, refere
     `Additional notes: ${request.notes || 'None provided'}`,
   ];
   const sidekickRequestData = JSON.stringify({
+    board: request.grazing ? 'Grazing board' : undefined,
     name: request.name,
     email: request.email,
     phone: request.phone,
@@ -56,7 +58,7 @@ export async function sendCustomBoardRequest(request: CustomBoardRequest, refere
     notes: request.notes,
   }, null, 2);
   const text = [
-    'Custom charcuterie board request',
+    request.grazing ? 'Grazing board request' : 'Custom charcuterie board request',
     `Request reference: ${reference}`,
     '',
     ...details,
@@ -90,7 +92,7 @@ export async function sendCustomBoardRequest(request: CustomBoardRequest, refere
         from: options.from.trim(),
         to: [site.customBoardEmail],
         reply_to: request.email,
-        subject: `Custom board request — ${request.requestedDate} — ${reference}`,
+        subject: `${request.grazing ? 'Grazing' : 'Custom'} board request — ${request.requestedDate} — ${reference}`,
         text,
       }),
     });

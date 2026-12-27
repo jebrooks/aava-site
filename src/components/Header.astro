@@ -10,7 +10,7 @@ const { activeNavHref } = Astro.props;
 const announcement = await getAnnouncement();
 const pathname = Astro.url.pathname;
 const isActive = (href: string) =>
-  activeNavHref ? href === activeNavHref : href === '/' ? pathname === href : pathname.startsWith(href);
+  activeNavHref ? href === activeNavHref : pathname === href || pathname.startsWith(`${href}/`);
 ---
 
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -40,10 +40,25 @@ const isActive = (href: string) =>
     <nav class="primary-nav" aria-label="Primary navigation" data-menu>
       <ul id="primary-navigation">
         {site.nav.map((item) => (
-          <li>
+          <li class:list={{ 'nav-group': 'links' in item }}>
             <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
               {item.label}
             </a>
+            {'links' in item && (
+              <>
+                <button type="button" class="nav-expand" aria-label={`${item.label} options`}
+                  aria-expanded="false" aria-controls="charcuterie-links">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m3 6 5 5 5-5" />
+                  </svg>
+                </button>
+                <div class="nav-options" id="charcuterie-links">
+                  {item.links.map(link => (
+                    <a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
+                  ))}
+                </div>
+              </>
+            )}
           </li>
         ))}
       </ul>
@@ -62,6 +77,21 @@ const isActive = (href: string) =>
   const header = document.querySelector('[data-header]');
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const group = menu?.querySelector<HTMLElement>('.nav-group');
+  const expand = group?.querySelector<HTMLButtonElement>('.nav-expand');
+
+  function closeOptions() {
+    expand?.setAttribute('aria-expanded', 'false');
+  }
+
+  expand?.addEventListener('click', () => {
+    expand.setAttribute('aria-expanded', String(expand.getAttribute('aria-expanded') !== 'true'));
+  });
+  function dismissOutsideGroup(event: Event) {
+    if (event.target instanceof Node && !group?.contains(event.target)) closeOptions();
+  }
+  document.addEventListener('click', dismissOutsideGroup);
+  document.addEventListener('focusin', dismissOutsideGroup);
 
   function updateScrolledHeader() {
     header?.toggleAttribute('data-scrolled', window.scrollY > 8);
@@ -71,6 +101,7 @@ const isActive = (href: string) =>
   updateScrolledHeader();
 
   function closeMenu() {
+    closeOptions();
     toggle?.setAttribute('aria-expanded', 'false');
     toggle?.setAttribute('aria-label', 'Open navigation');
     header?.removeAttribute('data-menu-open');
@@ -93,6 +124,11 @@ const isActive = (href: string) =>
   menu?.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
   const menuIsOpen = () => toggle?.getAttribute('aria-expanded') === 'true';
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && expand?.getAttribute('aria-expanded') === 'true') {
+      closeOptions();
+      expand.focus();
+      return;
+    }
     if (!menuIsOpen() || !toggle || !menu) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -116,6 +152,7 @@ const isActive = (href: string) =>
   });
   window.addEventListener('resize', () => {
     if (window.innerWidth >= 860) closeMenu();
+    else closeOptions();
   });
 </script>
 

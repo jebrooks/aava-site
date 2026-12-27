@@ -1,0 +1,161 @@
+---
+import { grazingPhotos as photos } from '../data/grazing-boards';
+---
+
+<div class="gallery" data-count={photos.length}>
+  {photos.map((photo, index) => (
+    <a href={photo.src} aria-haspopup="dialog" aria-label={`Enlarge photo ${index + 1}. ${photo.alt}`}>
+      <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+      {photo.caption && <span class="caption">{photo.caption}</span>}
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6M7 10h6m-3-3v6" />
+      </svg>
+    </a>
+  ))}
+</div>
+
+<dialog aria-label="Board photos" data-grazing-viewer>
+  <div class="controls">
+    <span aria-live="polite" data-photo-number></span>
+    <button type="button" data-close autofocus>Close <span aria-hidden="true">×</span></button>
+  </div>
+  <figure>
+    <img alt="" />
+    <figcaption></figcaption>
+  </figure>
+  {photos.length > 1 && (
+    <div class="controls">
+      <button type="button" data-previous><span aria-hidden="true">←</span> Previous</button>
+      <button type="button" data-next>Next <span aria-hidden="true">→</span></button>
+    </div>
+  )}
+</dialog>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('[data-grazing-viewer]')!;
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('#gallery a[aria-haspopup="dialog"]'));
+  const image = viewer.querySelector('img')!;
+  let current = 0;
+
+  function showPhoto(index: number) {
+    current = (index + links.length) % links.length;
+    const link = links[current];
+    image.src = link.href;
+    image.alt = link.querySelector('img')!.alt;
+    viewer.querySelector('figcaption')!.textContent = link.querySelector('.caption')?.textContent || '';
+    viewer.querySelector('[data-photo-number]')!.textContent = `Photo ${current + 1} of ${links.length}`;
+  }
+
+  links.forEach((link, index) => link.addEventListener('click', (event) => {
+    if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    showPhoto(index);
+    viewer.showModal();
+  }));
+  viewer.querySelector('[data-close]')?.addEventListener('click', () => viewer.close());
+  viewer.querySelector('[data-previous]')?.addEventListener('click', () => showPhoto(current - 1));
+  viewer.querySelector('[data-next]')?.addEventListener('click', () => showPhoto(current + 1));
+  viewer.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') showPhoto(current - 1);
+    if (event.key === 'ArrowRight') showPhoto(current + 1);
+  });
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+  });
+</script>
+
+<style>
+  .gallery {
+    display: grid;
+    gap: clamp(0.7rem, 1.5vw, 1.25rem);
+  }
+
+  .gallery a {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius);
+    color: white;
+    background: var(--cream);
+    cursor: zoom-in;
+  }
+
+  .gallery img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 250ms ease;
+  }
+
+  .gallery a:hover img { transform: scale(1.035); }
+
+  .gallery svg {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    background: rgb(32 20 20 / 65%);
+    border-radius: 50%;
+    padding: 0.5rem;
+  }
+
+  .caption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 2rem 1.25rem 1rem;
+    background: linear-gradient(transparent, rgb(24 15 15 / 80%));
+    font-weight: 650;
+  }
+
+  @media (min-width: 680px) {
+    .gallery {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .gallery a { grid-column: span 2; }
+    .gallery[data-count="2"] a, .gallery[data-count="5"] a:nth-child(n+4) { grid-column: span 3; }
+
+    .gallery:not([data-count="1"], [data-count="2"]) a:first-child {
+      grid-column: span 4;
+      grid-row: span 2;
+      aspect-ratio: auto;
+    }
+
+    .gallery[data-count="1"] a, .gallery[data-count="4"] a:last-child {
+      grid-column: span 6;
+      aspect-ratio: 2 / 1;
+    }
+  }
+
+  :global(html:has([data-grazing-viewer][open])) { overflow: hidden; }
+
+  dialog {
+    width: min(94vw, 1100px);
+    max-width: none;
+    max-height: 96dvh;
+    padding: 0;
+    color: white;
+    background: transparent;
+    border: 0;
+  }
+
+  dialog::backdrop { background: rgb(20 14 15 / 94%); }
+  figure { margin: 0; }
+  figure img { display: block; margin: auto; max-height: 70dvh; }
+  figcaption { text-align: center; padding-top: 0.5rem; }
+  figcaption:empty { display: none; }
+  .controls { display: flex; justify-content: space-between; align-items: center; }
+  .controls button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.3rem 0.6rem;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+  }
+  .controls button span { font-size: 1.5rem; }
+</style>

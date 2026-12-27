@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Button from '../components/Button.astro';
 import ProductCard from '../components/ProductCard.astro';
+import GrazingFeature from '../components/GrazingFeature.astro';
 import { isShopifyConfigured } from '../lib/shopify/config';
 import { listCharcuterieProducts, selectSignatureBoards } from '../lib/shopify/storefront';
 import type { ShopifyProduct } from '../lib/shopify/types';
@@ -54,6 +55,7 @@ const heroImage = '/images/hero-charcuterie.webp';
       <p class="eyebrow center">Explore our boards</p>
       <ul class="menu-jump">
         <li><a href="#quick-pick">Quick Pick</a></li>
+        <li><a href="#grazing-boards">Grazing Boards</a></li>
         <li><a href="#signature">Signature Boards</a></li>
         <li><a href="#special-occasions">Special Occasions</a></li>
         <li><a href="#build-your-own">Build Your Own</a></li>
@@ -73,6 +75,8 @@ const heroImage = '/images/hero-charcuterie.webp';
       <Button href={quickPick ? `/charcuterie-menu/p/${quickPick.handle}` : '/charcuterie-menu/p/chefs-choice-charcuterie'}>Order Quick Pick</Button>
     </div>
   </section>
+
+  <GrazingFeature />
 
   <section class="section section--cream" id="signature" aria-labelledby="signature-heading">
     <div class="container">

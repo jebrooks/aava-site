@@ -11,7 +11,13 @@ export const site = {
   address: '5877 Washington Boulevard #50001, Arlington, VA 22205',
   nav: [
     { href: '/experiences', label: 'Experiences' },
-    { href: '/charcuterie', label: 'Charcuterie' },
+    {
+      href: '/charcuterie', label: 'Charcuterie',
+      links: [
+        { href: '/charcuterie-menu', label: 'Shop the menu' },
+        { href: '/grazing-boards', label: 'Grazing Boards' },
+      ],
+    },
     { href: '/gift-certificates', label: 'Gift\u00a0Cards' },
     { href: '/about', label: 'About' },
     { href: '/contact', label: 'Contact' },
