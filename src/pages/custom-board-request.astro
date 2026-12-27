@@ -7,6 +7,7 @@ const grazing = Astro.url.searchParams.get('board') === 'grazing';
 ---
 
 <BaseLayout
+  activeNavHref={grazing ? '/grazing-boards' : '/charcuterie'}
   title={grazing ? 'Request a Charcuterie Catering Quote' : 'Request a Custom Charcuterie Board'}
   description={grazing
     ? 'Request a charcuterie catering quote for your event. Share your date, guest count and preferences for a custom grazing board.'

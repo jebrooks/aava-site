@@ -38,8 +38,9 @@ content. It becomes solid after scrolling or while the mobile menu is open. Page
 leading image hero retain the solid header. Below 860px the cart icon stays to the right of
 the menu button, with an item count when the cart has items. Only the navigation links
 collapse into the menu. Tapping the dimmed background or pressing Escape closes the menu
-and returns focus to the menu button. The arrow beside Charcuterie opens Shop the menu and
-Event Catering on desktop. Both links appear directly under Charcuterie in the mobile menu.
+and returns focus to the menu button. Charcuterie and Catering are separate top-level links
+on desktop and mobile. Charcuterie leads to the boards overview and its menu links.
+Catering opens `/grazing-boards` and remains active on the catering quote form.
 Maintain the links in `src/data/site.ts` and the header in `Header.astro` and `src/styles/global.css`.
 Announcements remain managed in Shopify.
 
