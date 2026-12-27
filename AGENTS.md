@@ -1,5 +1,10 @@
 # Project agent instructions
 
+## Developer questions
+
+- Treat questions and requests for advice as read-only. Answer first. Before making any changes based on the answer, ask whether the developer wants the proposed change and wait for explicit confirmation.
+- A follow-up question does not expand the scope of an active task. Continue work the developer has already authorized without implementing additional suggestions.
+
 ## Before editing
 
 - Use [one writable worktree per independent PR](docs/deployments.md#worktrees) and one editing chat per worktree. Codex handles setup. Read-only questions and reviews need no new checkout or handoff. Never switch the primary checkout to a PR branch or edit shared files there.
